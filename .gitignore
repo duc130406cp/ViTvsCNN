@@ -1,0 +1,88 @@
+# Tài liệu tham khảo & đề tài
+Tai_lieu_BTLDL/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# C extensions
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Deep Learning / PyTorch Models & Checkpoints
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+checkpoints/
+weights/
+saved_models/
+
+# Datasets & Data archives
+data/
+datasets/
+*.tar
+*.tar.gz
+*.zip
+*.rar
+*.7z
+
+# Logs & Experiment Tracking (Tensorboard, Wandb, etc.)
+runs/
+logs/
+wandb/
+mlruns/
+
+# Environment variables
+.env
+.env.local
+
+# IDEs & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
