@@ -33,7 +33,7 @@
   \textbf{Đồng Minh Đức} (24022289) \qquad
   \textbf{Nguyễn Việt Đức} (24022295) \qquad
   \textbf{Trần Quốc Anh} (24022259) \\
-  Nhóm 01 · Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội (VNU-UET) \\
+  Nhóm 01 · Lớp AIT3001\#\_3 · Trường Đại học Công nghệ, ĐHQGHN (VNU-UET) \\
   \texttt{dongminhduc1903@gmail.com \quad duc130406cp@gmail.com \quad anhtran98wolf.dark@gmail.com} \\
   Mã nguồn: \url{https://github.com/duc130406cp/ViTvsCNN}
 }
@@ -45,7 +45,7 @@
 \maketitle
 
 \begin{abstract}
-Nghiên cứu đề xuất kế hoạch thực nghiệm so sánh Vision Transformer (ViT) và CNN khi thay đổi lượng dữ liệu huấn luyện trên CIFAR-10 (10\%, 50\%, 100\%), qua đó đánh giá vai trò của inductive bias ở mỗi loại kiến trúc. Nhóm tự cài đặt ViT thu nhỏ ($\approx 2{,}69\text{M}$ tham số) đối chứng baseline ResNet-18 ($\approx 2{,}80\text{M}$ tham số, lệch 3,86\%). Thí nghiệm chính E0 và mở rộng E3 lặp lại qua 3 seed ngẫu nhiên; ablation E1, E2 chạy trên seed 0 với tập con lồng nhau nghiêm ngặt ($D_{10\%} \subset D_{50\%} \subset D_{100\%}$). Bài báo trình bày thiết kế mô hình, quy chuẩn thực nghiệm, phân tích biểu diễn qua Attention Rollout và Grad-CAM, cùng phân công nhóm 01.
+Nghiên cứu đề xuất kế hoạch thực nghiệm so sánh Vision Transformer (ViT) và CNN khi thay đổi lượng dữ liệu huấn luyện trên CIFAR-10 (10\%, 50\%, 100\%), qua đó đánh giá vai trò của inductive bias ở mỗi loại kiến trúc. Nhóm tự cài đặt ViT thu nhỏ ($\approx 2{,}69\text{M}$ tham số) đối chứng baseline ResNet-18 ($\approx 2{,}80\text{M}$ tham số, lệch 3,86\%). Thí nghiệm chính E0 và mở rộng E3 lặp lại qua 3 seed ngẫu nhiên; ablation E1, E2 chạy trên seed 0 với tập con lồng nhau nghiêm ngặt ($D_{10\%} \subset D_{50\%} \subset D_{100\%}$). Bài báo trình bày thiết kế mô hình, quy chuẩn thực nghiệm, phân tích biểu diễn qua Attention Rollout và Grad-CAM, cùng phân công trách nhiệm nhóm.
 \end{abstract}
 
 \section{Bài toán và mục tiêu nghiên cứu}
@@ -130,7 +130,7 @@ Phân công trách nhiệm (33,3\% mỗi thành viên):
 \textbf{Tiến độ 6 tuần:} \textbf{T1}: hoàn thiện proposal, cố định data split; \textbf{T2}: pilot run, chốt siêu tham số; \textbf{T3}: chạy 6 run seed 0, nộp Milestone report; \textbf{T4}: hoàn thành 3 seed cho bảng chính E0 và E3, hoàn thành các ablation E1--E2 trên seed 0; \textbf{T5}: trích xuất Attention/Grad-CAM, viết bản nháp; \textbf{T6}: nộp báo cáo cuối, slide, demo và chuẩn bị vấn đáp.
 
 \section*{Khai báo sử dụng công cụ AI}
-Nhóm dùng LLM hỗ trợ rà soát ngữ pháp, soạn thảo bản nháp đề xuất, định dạng LaTeX chuẩn ACL và gợi ý script kiểm tra shape ban đầu. Thiết kế thí nghiệm, logic dữ liệu lồng nhau, mã nguồn PyTorch tự cài đặt và phân tích kết quả đều do các thành viên nhóm 01 tự chủ trì, chịu trách nhiệm hoàn toàn khi vấn đáp.
+Nhóm dùng LLM hỗ trợ rà soát ngữ pháp, soạn thảo bản nháp đề xuất, định dạng LaTeX chuẩn ACL và gợi ý script kiểm tra shape ban đầu. Thiết kế thí nghiệm, logic dữ liệu lồng nhau, mã nguồn PyTorch tự cài đặt và phân tích kết quả đều do các thành viên nhóm tự chủ trì, chịu trách nhiệm hoàn toàn khi vấn đáp.
 
 \small
 \bibliographystyle{acl_natbib}
