@@ -1,13 +1,15 @@
-\documentclass[11pt]{article}
+\documentclass[11pt,a4paper]{article}
 
-% Sử dụng gói chính thức của ACL ở chế độ final (hiển thị tác giả, không có line numbers)
+% ACL official style. Compile with XeLaTeX for Vietnamese.
 \usepackage[final]{acl}
-
+\usepackage{iftex}
 \usepackage{latexsym}
 \usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
 
-% Hỗ trợ tiếng Việt tương thích hoàn hảo trên cả pdfLaTeX, XeLaTeX và LuaLaTeX
-\usepackage{iftex}
 \ifPDFTeX
   \usepackage[T5,T1]{fontenc}
   \usepackage[utf8]{inputenc}
@@ -15,26 +17,27 @@
   \usepackage{times}
 \else
   \usepackage{fontspec}
-  \setmainfont{TeX Gyre Termes}
+  \setmainfont{Times New Roman}
   \usepackage[vietnamese,english]{babel}
 \fi
 
-\usepackage{amsmath,amssymb}
-\usepackage{booktabs}
-\usepackage{graphicx}
-\usepackage{url}
-
-% Khoảng cách giữa các tài liệu trích dẫn natbib
 \setlength{\bibsep}{1.5pt}
 
-\title{So sánh Vision Transformer và CNN khi thay đổi lượng dữ liệu huấn luyện,\\qua đó đánh giá vai trò của inductive bias ở mỗi loại kiến trúc}
+\title{So sánh Vision Transformer và CNN dưới các mức dữ liệu huấn luyện khác nhau: Đánh giá vai trò của inductive bias}
 
 \author{
   \textbf{Đồng Minh Đức} (24022289) \qquad
   \textbf{Nguyễn Việt Đức} (24022295) \qquad
-  \textbf{Trần Quốc Anh} (24022259) \\
-  Nhóm 01 · Lớp AIT3001\#\_3 · Trường Đại học Công nghệ, ĐHQGHN (VNU-UET) \\
-  \texttt{dongminhduc1903@gmail.com \quad duc130406cp@gmail.com \quad anhtran98wolf.dark@gmail.com} \\
+  \textbf{Trần Quốc Anh} (24022259)
+  \\
+  Khoa Trí tuệ Nhân tạo, Trường Đại học Công nghệ, ĐHQGHN (VNU-UET)
+  \\
+  \small\texttt{dongminhduc1903@gmail.com} \qquad
+  \texttt{duc130406cp@gmail.com} \qquad
+  \texttt{anhtran98wolf.dark@gmail.com}
+  \\
+  Nhóm 01 -- Lớp AIT3001-3; Học phần: Học sâu (Deep Learning)
+  \\
   Mã nguồn: \url{https://github.com/duc130406cp/ViTvsCNN}
 }
 
@@ -45,95 +48,79 @@
 \maketitle
 
 \begin{abstract}
-Nghiên cứu đề xuất kế hoạch thực nghiệm so sánh Vision Transformer (ViT) và CNN khi thay đổi lượng dữ liệu huấn luyện trên CIFAR-10 (10\%, 50\%, 100\%), qua đó đánh giá vai trò của inductive bias ở mỗi loại kiến trúc. Nhóm tự cài đặt ViT thu nhỏ ($\approx 2{,}69\text{M}$ tham số) đối chứng baseline ResNet-18 ($\approx 2{,}80\text{M}$ tham số, lệch 3,86\%). Thí nghiệm chính E0 và mở rộng E3 lặp lại qua 3 seed ngẫu nhiên; ablation E1, E2 chạy trên seed 0 với tập con lồng nhau nghiêm ngặt ($D_{10\%} \subset D_{50\%} \subset D_{100\%}$). Bài báo trình bày thiết kế mô hình, quy chuẩn thực nghiệm, phân tích biểu diễn qua Attention Rollout và Grad-CAM, cùng phân công trách nhiệm nhóm.
+Nghiên cứu đề xuất thực nghiệm so sánh Vision Transformer (ViT) và CNN trên CIFAR-10 khi lượng dữ liệu huấn luyện giảm từ 100\% xuống 50\% và 10\%. Hai mô hình được huấn luyện từ đầu, có quy mô tham số gần tương đương: ViT tùy biến khoảng 2,69M và ResNet-18 điều chỉnh cho CIFAR-10 khoảng 2,80M tham số. Thiết kế gồm thí nghiệm chính E0 trên các tập con lồng nhau qua ba seed, cùng các ablation về positional embedding, Mixup và distillation. Nhóm đánh giá độ chính xác, chi phí tính toán và biểu diễn đặc trưng bằng Attention Rollout, Mean Attention Distance và Grad-CAM.
 \end{abstract}
 
-\section{Bài toán và mục tiêu nghiên cứu}
-\label{sec:problem}
+\section{Giới thiệu và câu hỏi nghiên cứu}
+CNN khai thác các thiên kiến quy nạp như tính cục bộ (locality), chia sẻ trọng số và tính tương đương tịnh tiến (translation equivariance). ViT sử dụng self-attention toàn cục, nhờ đó mô hình hóa quan hệ giữa các patch nhưng có ít thiên kiến không gian được mã hóa sẵn hơn. Nghiên cứu đặt câu hỏi liệu khác biệt này có ảnh hưởng đến mức suy giảm hiệu năng khi dữ liệu huấn luyện bị giới hạn hay không. Giả thuyết ban đầu là CNN có thể có lợi thế ở chế độ ít dữ liệu; đây là giả thuyết cần được kiểm chứng, không phải kết luận định trước.
 
-Nghiên cứu tập trung giải quyết câu hỏi: khi giảm dữ liệu huấn luyện xuống 50\% và 10\%, ViT tự cài đặt và CNN tương đương tham số ($\approx 2{,}7\text{M}$) thay đổi hiệu năng ra sao, và sự khác biệt đó liên hệ thế nào đến inductive bias (locality, weight sharing), thông tin vị trí, augmentation và ngân sách tối ưu?
-
-Giả thuyết ban đầu: CNN \citep{he2016deep} có lợi thế khi dữ liệu ít nhờ tính cục bộ và chia sẻ trọng số; ngược lại, ViT \citep{dosovitskiy2020image} dựa vào self-attention toàn cục nên thiếu inductive bias không gian, có thể sụt giảm khi ít mẫu nếu thiếu cơ chế hỗ trợ như chưng cất tri thức \citep{raghu2021vision,touvron2021training}. Đây là giả thuyết cần kiểm chứng thực nghiệm khách quan, không đưa ra kết luận định kiến trước khi có số liệu.
-
-Quy chuẩn đầu vào và đầu ra:
-\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}
-    \item \textbf{Đầu vào:} Ảnh RGB $32 \times 32$ thuộc 10 lớp của CIFAR-10.
-    \item \textbf{Đầu ra:} Phân phối xác suất dự đoán trên 10 lớp phân loại.
-    \item \textbf{Kết quả:} Bảng Top-1 test accuracy (mean $\pm$ std qua 3 seed), đường cong hội tụ, bản đồ Attention Rollout và Grad-CAM.
+Ba câu hỏi nghiên cứu được xác định:
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+  \item \textbf{RQ1 -- Data scaling:} Khi giảm dữ liệu huấn luyện xuống 50\% và 10\%, hiệu năng tổng quát hóa của ViT và ResNet-18 có quy mô tham số gần nhau thay đổi như thế nào?
+  \item \textbf{RQ2 -- Inductive bias và biểu diễn:} Khác biệt giữa đặc trưng cục bộ của CNN và self-attention toàn cục của ViT thể hiện ra sao qua các tầng? Nhóm khảo sát bằng Mean Attention Distance, Attention Rollout và Grad-CAM.
+  \item \textbf{RQ3 -- Biện pháp hỗ trợ:} Mixup và distillation từ CNN teacher sang ViT có cải thiện kết quả của ViT ở mức 10\% dữ liệu hay không?
 \end{itemize}
 
-\section{Dữ liệu và giao thức phân chia}
-\label{sec:data}
+Các nghiên cứu nền tảng về ViT, DeiT và sự khác biệt biểu diễn giữa Transformer với CNN cung cấp cơ sở cho thiết kế này \citep{dosovitskiy2020image,touvron2021training,raghu2021vision}. Nhóm sử dụng Attention Rollout để phân tích dòng thông tin trong Transformer \citep{abnar2020quantifying} và Grad-CAM để trực quan hóa vùng ảnh đóng góp cho dự đoán của CNN \citep{selvaraju2017grad}. CIFAR-10 là bộ dữ liệu đánh giá chính \citep{krizhevsky2009learning}.
 
-Nghiên cứu sử dụng CIFAR-10 gồm 60.000 ảnh $32 \times 32$ trên 10 lớp cân bằng \citep{krizhevsky2009learning}. Giao thức phân chia cố định:
-\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}
-    \item \textbf{Validation:} Tách phân tầng 5.000 ảnh (500 ảnh/lớp, seed 42) từ 50.000 ảnh train gốc để chọn siêu tham số và lưu checkpoint.
-    \item \textbf{Training pool (100\%):} 45.000 ảnh còn lại. Trích xuất mức 10\% (4.500 ảnh) và 50\% (22.500 ảnh) lồng nhau ($D_{10\%} \subset D_{50\%} \subset D_{100\%}$, seed 123) dùng chung cho cả hai mô hình.
-    \item \textbf{Test set:} 10.000 ảnh chuẩn, chỉ đánh giá một lần khi nghiệm thu.
+\section{Dữ liệu và mô hình}
+\paragraph{Dữ liệu và phân chia.}
+CIFAR-10 gồm 60.000 ảnh RGB kích thước $32\times32$ thuộc 10 lớp. Từ 50.000 ảnh train gốc, nhóm tách phân tầng 5.000 ảnh validation (500 ảnh/lớp, \texttt{split\_seed=42}), còn lại 45.000 ảnh tạo training pool. Ba tập con lồng nhau được cố định: $D_{10\%}$ gồm 4.500 ảnh, $D_{50\%}$ gồm 22.500 ảnh và $D_{100\%}$ gồm 45.000 ảnh (\texttt{subset\_seed=123}); hai mô hình dùng chung danh sách chỉ số ảnh. 10.000 ảnh test chính thức được giữ riêng và chỉ dùng đánh giá cuối sau khi khóa cấu hình.
+
+\paragraph{Kiến trúc.}
+Cả hai mô hình được khởi tạo ngẫu nhiên và huấn luyện từ đầu. ResNet-18 là kiến trúc CNN đối chứng \citep{he2016deep}. ViT tùy biến dùng patch $4\times4$ (64 patch và 1 CLS token, tổng 65 token), embedding $D=192$, 6 Transformer blocks, 4 attention heads ($d_k=48$), MLP ratio 4 (hidden dimension 768), Pre-LayerNorm, GELU và positional embedding học được có kích thước $65\times192$; classifier là $\mathrm{Linear}(192,10)$. Số tham số được đếm trong bản thiết kế hiện tại là 2.693.578.
+
+ResNet-18 được điều chỉnh cho CIFAR-10 bằng stem convolution $3\times3$, stride 1, padding 1 và bỏ MaxPool đầu tiên. Mạng gồm bốn stage BasicBlock $[2,2,2,2]$ với số kênh $[32,64,128,256]$, Global Average Pooling và lớp phân loại $\mathrm{Linear}(256,10)$. Số tham số trong bản thiết kế hiện tại là 2.797.610. Chênh lệch tương đối so với ViT là
+\[
+\Delta=\frac{|2.797.610-2.693.578|}{2.693.578}\times100\%\approx3,86\%.
+\]
+Mức gần nhau về số tham số giúp kiểm soát quy mô mô hình, nhưng không đồng nghĩa chi phí tính toán giống hệt; FLOPs/MACs, bộ nhớ và thời gian huấn luyện sẽ được báo cáo riêng.
+
+\section{Thiết kế thực nghiệm và đánh giá}
+\paragraph{Cấu hình huấn luyện.}
+Cấu hình xuất phát, sẽ được chốt sau pilot ở tuần 2: AdamW ($\beta_1=0,9$, $\beta_2=0,999$, weight decay $=0,05$), peak learning rate $10^{-3}$, Cosine Annealing, warmup 5\% tổng số bước, batch size 128 và 200 epoch. Augmentation cơ sở gồm RandomCrop(32, padding=4) và RandomHorizontalFlip($p=0,5$); ảnh được chuẩn hóa với mean=0,5 và std=0,5 cho mỗi kênh.
+
+\paragraph{Danh mục thí nghiệm.}
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+  \item \textbf{E0 -- Thí nghiệm chính:} ViT và ResNet-18 trên ba mức dữ liệu (10\%, 50\%, 100\%) với train seeds $[0,1,2]$, tổng cộng $2\times3\times3=18$ runs.
+  \item \textbf{E1 -- Positional embedding ablation:} Bỏ positional embedding của ViT tại 10\% và 100\% dữ liệu, seed 0.
+  \item \textbf{E2 -- Mixup ablation:} Bổ sung Mixup ($\alpha=0,2$) cho cả hai mô hình tại 10\% và 100\% dữ liệu, seed 0 \citep{zhang2018mixup}.
+  \item \textbf{E3 -- Distillation:} Bổ sung distillation token cho ViT ở mức 10\% dữ liệu, lặp lại qua ba seed; ResNet-18 huấn luyện trên $D_{10\%}$ từ E0 đóng vai trò teacher theo hướng tiếp cận DeiT \citep{touvron2021training}.
 \end{itemize}
 
-\section{Mô hình đề xuất và baseline dự kiến}
-\label{sec:model}
-
-Hai mô hình đều được khởi tạo ngẫu nhiên và huấn luyện từ đầu (train from scratch):
-
-\textbf{ViT thu nhỏ (tự cài bằng PyTorch):} Patch $4 \times 4$ (64 patch + 1 CLS = 65 token), embedding $D=192$, 6 Transformer block, 4 head ($d_k=48$), MLP ratio 4 (chiều ẩn 768), Pre-LayerNorm, GELU, 1D learnable position embedding, classifier $\text{Linear}(192, 10)$. Tổng tham số: 2.693.578.
-
-\textbf{Baseline ResNet-18 đối chứng:} ResNet-18 được chọn làm baseline dự kiến, tinh chỉnh stem Conv2d $3 \times 3$ stride 1 padding 1 và bỏ MaxPool đầu để phù hợp ảnh $32 \times 32$; 4 stage BasicBlock [2, 2, 2, 2] với số kênh [32, 64, 128, 256]. Global Average Pooling đưa về vector 256 chiều rồi qua $\text{Linear}(256, 10)$. Tổng số tham số: 2.797.610.
-
-Hai mô hình có số tham số xấp xỉ nhau (chênh lệch $\Delta \approx 3{,}86\% \le 5\%$); chi phí tính toán FLOPs và bộ nhớ được đo đạc và báo cáo riêng trong thực nghiệm.
-
-\section{Kế hoạch thực nghiệm và đánh giá}
-\label{sec:experiments}
-
-\subsection{Cấu hình huấn luyện xuất phát}
-Cấu hình xuất phát (chốt ở pilot tuần 2): AdamW ($\beta_1=0{,}9, \beta_2=0{,}999$, weight decay 0,05); peak LR $10^{-3}$, Cosine Annealing, warmup 5\% tổng bước; batch size 128; 200 epoch. Augmentation cơ sở: RandomCrop(32, padding=4) và RandomHorizontalFlip($p=0{,}5$). Chuẩn hóa kênh: mean=0,5, std=0,5.
-
-\subsection{Danh mục thí nghiệm}
-\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}
-    \item \textbf{E0 (Trục chính):} ViT và CNN trên 3 mức dữ liệu (10\%, 50\%, 100\%) qua 3 seed [0, 1, 2] (18 run), đo accuracy và độ sụt giảm $\Delta_{100 \to 10}$.
-    \item \textbf{E1 (Ablation vị trí):} Bỏ positional embedding ở ViT tại 10\% và 100\% trên seed 0 để đo lường vai trò của thông tin vị trí.
-    \item \textbf{E2 (Ablation Mixup):} Bổ sung Mixup ($\alpha=0{,}2$) cho cả hai mô hình tại 10\% và 100\% trên seed 0.
-    \item \textbf{E3 (DeiT Distillation):} ViT thêm distillation token tại mức 10\% qua 3 seed [0, 1, 2] theo DeiT \citep{touvron2021training}, teacher là ResNet-18 10\% từ E0.
-\end{itemize}
-
-\subsection{Phương pháp đánh giá và phân tích}
-Định lượng: đo Top-1 Test Accuracy (mean $\pm$ std qua 3 seed cho E0/E3), FLOPs và thời gian huấn luyện. Định tính: đo Mean Attention Distance theo tầng; trích xuất Attention Rollout \citep{abnar2020quantifying} đối chiếu Grad-CAM \citep{selvaraju2017grad} của ResNet-18 trên 4 nhóm mẫu (cùng đúng, chỉ CNN đúng, chỉ ViT đúng, cùng sai).
+\paragraph{Chỉ số và phân tích.}
+Chỉ số chính là Top-1 test accuracy; E0 và E3 báo cáo mean $\pm$ standard deviation qua ba seed. Nhóm đồng thời ghi nhận FLOPs/MACs, cấu hình phần cứng và thời gian huấn luyện. Phân tích biểu diễn gồm đường cong hội tụ, Mean Attention Distance theo tầng, Attention Rollout của ViT và Grad-CAM của ResNet-18 trên bốn nhóm mẫu: cả hai dự đoán đúng, chỉ CNN đúng, chỉ ViT đúng và cả hai dự đoán sai. Các bản đồ trực quan được dùng để đối chiếu hành vi mô hình, không được xem riêng lẻ là bằng chứng nhân quả về vùng mô hình tập trung.
 
 \begin{table}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{5pt}
+\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccc}
 \toprule
-\textbf{Kiến trúc} & \textbf{Tham số} & \textbf{10\%} & \textbf{50\%} & \textbf{100\%} \\
+\textbf{Mô hình} & \textbf{Params} & \textbf{10\%} & \textbf{50\%} & \textbf{100\%} \\
 \midrule
-ResNet-18 (Baseline) & $2{,}80\text{M}$ & $\mu \pm \sigma$ & $\mu \pm \sigma$ & $\mu \pm \sigma$ \\
-ViT thu nhỏ & $2{,}69\text{M}$ & $\mu \pm \sigma$ & $\mu \pm \sigma$ & $\mu \pm \sigma$ \\
-ViT + DeiT (E3) & $2{,}70\text{M}$ & $\mu \pm \sigma$ & --- & --- \\
+ResNet-18 & $2{,}80\text{M}$ & $\mu\pm\sigma$ & $\mu\pm\sigma$ & $\mu\pm\sigma$ \\
+ViT tùy biến & $2{,}69\text{M}$ & $\mu\pm\sigma$ & $\mu\pm\sigma$ & $\mu\pm\sigma$ \\
+ViT + DeiT (E3) & $\approx2{,}70\text{M}^{*}$ & $\mu\pm\sigma$ & --- & --- \\
 \bottomrule
 \end{tabular}
-\caption{Khuôn mẫu bảng kết quả thí nghiệm E0 và E3 (Top-1 accuracy, mean $\pm$ std qua 3 seed).}
-\label{tab:main}
+\caption{Khuôn mẫu kết quả dự kiến cho E0 và E3 (Top-1 accuracy). Số tham số E3 cần được đếm lại từ implementation cuối.}
+\label{tab:results}
 \end{table}
+E4 (equal-step training budget) và E5 (so sánh patch size $4\times4$ với $8\times8$) được xem là mở rộng tùy chọn, chỉ thực hiện nếu còn đủ thời gian và tài nguyên.
 
-\section{Phân công nhiệm vụ và tiến độ}
-\label{sec:plan}
-
-Phân công trách nhiệm (33,3\% mỗi thành viên):
-\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}
-    \item \textbf{Đồng Minh Đức:} Cài ViT từ đầu bằng PyTorch, kiểm thử attention, chạy nhánh ViT (E0, E1, E3), viết phần Method.
-    \item \textbf{Nguyễn Việt Đức:} Xử lý manifest dữ liệu lồng nhau, chỉnh ResNet-18, chạy nhánh CNN (E0, E2), trích xuất Grad-CAM, viết phần Experiments.
-    \item \textbf{Trần Quốc Anh:} Xây dựng harness dùng chung, checkpoint, cài Attention Rollout và Distance, tổng hợp báo cáo.
+\section{Phân công và tiến độ}
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+  \item \textbf{Đồng Minh Đức -- ViT/DeiT:} Cài đặt và kiểm thử ViT; phụ trách nhánh ViT của E0, E1, E3 và phối hợp phần Mixup trên ViT của E2; viết phần Method.
+  \item \textbf{Nguyễn Việt Đức -- Dữ liệu/CNN:} Xây dựng manifest tập con lồng nhau; điều chỉnh ResNet-18; phụ trách nhánh CNN của E0 và E2, Grad-CAM và phân tích lỗi; viết phần Experiments.
+  \item \textbf{Trần Quốc Anh -- Harness/Analysis:} Xây dựng harness, checkpoint và metric logger; triển khai Attention Rollout và Mean Attention Distance; quản lý repository, tổng hợp kết quả, viết Related Work và Analysis.
 \end{itemize}
 
-\textbf{Tiến độ 6 tuần:} \textbf{T1}: hoàn thiện proposal, cố định data split; \textbf{T2}: pilot run, chốt siêu tham số; \textbf{T3}: chạy 6 run seed 0, nộp Milestone report; \textbf{T4}: hoàn thành 3 seed cho bảng chính E0 và E3, hoàn thành các ablation E1--E2 trên seed 0; \textbf{T5}: trích xuất Attention/Grad-CAM, viết bản nháp; \textbf{T6}: nộp báo cáo cuối, slide, demo và chuẩn bị vấn đáp.
+\noindent\textbf{Lộ trình 6 tuần:} T1 -- hoàn thiện proposal, cố định data split và kiểm thử forward/backward; T2 -- pilot, chốt siêu tham số; T3 -- chạy sáu cấu hình E0 ở seed 0 và nộp milestone; T4 -- hoàn thành ba seed E0/E3 và E1/E2 ở seed 0; T5 -- đánh giá test sau khi khóa cấu hình, phân tích Attention/Grad-CAM và viết bản nháp; T6 -- hoàn thiện báo cáo, mã nguồn, slide và chuẩn bị vấn đáp.
 
 \section*{Khai báo sử dụng công cụ AI}
-Nhóm dùng LLM hỗ trợ rà soát ngữ pháp, soạn thảo bản nháp đề xuất, định dạng LaTeX chuẩn ACL và gợi ý script kiểm tra shape ban đầu. Thiết kế thí nghiệm, logic dữ liệu lồng nhau, mã nguồn PyTorch tự cài đặt và phân tích kết quả đều do các thành viên nhóm tự chủ trì, chịu trách nhiệm hoàn toàn khi vấn đáp.
+Nhóm sử dụng LLM để hỗ trợ rà soát ngôn ngữ, tổ chức bản thảo và định dạng LaTeX. Các thành viên có trách nhiệm kiểm tra nội dung, tự xác nhận thiết kế và số liệu thực nghiệm, kiểm thử mã nguồn, đồng thời chịu trách nhiệm về toàn bộ kết quả và kết luận trong báo cáo.
 
-\small
-\bibliographystyle{acl_natbib}
 \bibliography{custom}
 
 \end{document}
