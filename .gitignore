@@ -90,3 +90,9 @@ Thumbs.db
 
 # tài liệu
 docs/
+
+# dữ liệu, kết quả huấn luyện, checkpoint
+data/
+runs/
+*.pt
+*.pth
