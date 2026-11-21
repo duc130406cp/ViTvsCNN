@@ -86,3 +86,7 @@ Thumbs.db
 *.synctex.gz
 *.fdb_latexmk
 *.fls
+
+
+# tài liệu
+docs/
