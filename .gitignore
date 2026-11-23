@@ -86,6 +86,14 @@ Thumbs.db
 *.synctex.gz
 *.fdb_latexmk
 *.fls
+
+
+# tài liệu
+docs/
+
+# dữ liệu, kết quả huấn luyện, checkpoint
+data/
+runs/
+*.pt
+*.pth
 *.xdv
-
-
