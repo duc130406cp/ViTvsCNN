@@ -1,0 +1,8 @@
+{
+  "experiment": "pilot",
+  "protocol": "pilot-v1",
+  "model": "vit",
+  "epochs": 20,
+  "lr": 0.001,
+  "weight_decay": 0.05
+}

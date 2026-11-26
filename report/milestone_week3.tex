@@ -1,0 +1,100 @@
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{fontspec}
+\IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}{\setmainfont{Times New Roman}}
+\usepackage[vietnamese]{babel}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\graphicspath{{../runs/}}
+\usepackage{amsmath}
+
+\title{Milestone tuần 3 của Nhóm 01\\So sánh Vision Transformer và CNN trên CIFAR-10}
+\author{Đồng Minh Đức (24022289) \quad Nguyễn Việt Đức (24022295)\\
+Trần Quốc Anh (24022259)\\
+AIT3001\#\_3 · Trường Đại học Công nghệ, ĐHQGHN}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Nhóm khảo sát ảnh hưởng của lượng dữ liệu huấn luyện lên Vision Transformer và ResNet-18 với số tham số gần nhau. Hai mô hình được cài đặt bằng PyTorch, huấn luyện từ đầu trên ba tập con lồng nhau của CIFAR-10 và dùng chung một tập validation. Báo cáo mô tả kiến trúc, giao thức thực nghiệm, kiểm tra kỹ thuật và tiến độ ở mốc tuần 3.
+\end{abstract}
+
+\section{Bài toán}
+Mỗi mô hình nhận một ảnh RGB $32\times32$ và trả về logits cho 10 lớp. Nhóm so sánh accuracy khi lượng dữ liệu giảm từ 100\% xuống 50\% và 10\%. ResNet khai thác tính cục bộ và chia sẻ trọng số qua tích chập \citep{he2016deep}. ViT dùng self-attention toàn cục để tương tác giữa các patch \citep{dosovitskiy2020image}. Sự khác biệt giữa hai kiến trúc là cơ sở cho giả thuyết về hiệu quả dữ liệu.
+
+\section{Phương pháp}
+\textbf{ViT.} Phép chiếu Conv2d có kernel và stride bằng 4 tạo 64 token patch, ghép với token CLS thành chuỗi dài 65. Mỗi token có 192 chiều và được cộng positional embedding học được. Backbone gồm 6 block Pre-LayerNorm, 4 head và MLP có kích thước ẩn 768 với GELU. Nhóm tự cài các phép chiếu Q/K/V, scaled dot-product attention, ghép head và kết nối residual. Sau LayerNorm cuối, lớp tuyến tính đọc CLS để dự đoán 10 lớp.
+
+\textbf{ResNet-18.} Stem dùng tích chập $3\times3$ stride 1. Bốn stage có lần lượt 32, 64, 128 và 256 kênh, mỗi stage gồm hai residual block. Ba stage sau giảm kích thước không gian tại block đầu bằng stride 2. Global average pooling và lớp tuyến tính tạo logits. Hai mô hình dùng cross-entropy trên logits và AdamW.
+
+\section{Giao thức thực nghiệm}
+Tập train gốc của CIFAR-10 \citep{krizhevsky2009learning} được chia phân tầng thành 5.000 ảnh validation và 45.000 ảnh trong training pool bằng seed 42. Với seed 123, lấy các tiền tố theo lớp để xây dựng ba tập train gồm 4.500, 22.500 và 45.000 ảnh. Hai mô hình đọc cùng manifest chỉ số. Train dùng random crop với padding 4 và random horizontal flip. Tất cả ảnh được chuẩn hóa bằng mean và độ lệch chuẩn 0,5 trên mỗi kênh.
+
+Harness chung lưu cấu hình, split ID, log TensorBoard và checkpoint theo run. Checkpoint tốt nhất được chọn theo val accuracy, dùng val loss để phân định khi accuracy bằng nhau. Milestone sử dụng validation. Tập test chuẩn dành cho đánh giá cuối.
+
+\section{Kiểm tra và tiến độ}
+Đã kiểm tra shape, gradient, split lồng nhau và khôi phục checkpoint. Kết quả MHSA khớp với \texttt{nn.MultiheadAttention} trên input FP32 khi dùng cùng trọng số. Trong phép thử 40 ảnh train cân bằng lớp, ViT đạt 97,5\% và ResNet-18 đạt 100\% train accuracy. Phép thử này xác nhận pipeline học được trên tập nhỏ.
+
+Smoke test DeiT dùng checkpoint ResNet-18 10\%, seed 0. Hai head của student nhận gradient hữu hạn qua hard distillation. Teacher được đặt ở chế độ eval và đóng băng tham số.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Mô hình & Tham số & MFLOPs \\
+\midrule
+ViT & 2.693.578 & 366,0 \\
+ResNet-18 & 2.797.610 & 278,7 \\
+\bottomrule
+\end{tabular}
+\caption{Tham số đếm từ mô hình và FLOPs do PyTorch profiler ghi nhận cho một ảnh $32\times32$.}
+\end{table}
+
+\subsection{Kết quả validation}
+\textbf{Pilot.} Nhóm kiểm tra một cấu hình AdamW cho mỗi kiến trúc ở 100\% rồi xác nhận ở 10\%, dùng seed 2026. ViT đạt lần lượt 76,50\% và 47,14\% validation accuracy. ResNet-18 đạt 90,12\% và 66,10\%. Một lượt đo riêng ở 50\% dùng để ước lượng thời gian.
+
+\textbf{E0, seed 0.} Giao thức v1 dùng 20 epoch cho cả hai mô hình, batch 128, learning rate cực đại $10^{-3}$, weight decay 0,05, warmup 5\%, cosine decay và AMP FP16. Ngân sách được chọn theo thời gian đo trên NVIDIA GeForce RTX 2060. Với \texttt{drop\_last}, số bước mỗi epoch ở ba mức là 35, 175 và 351. Split ID có tiền tố \texttt{279db19371f0}.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+Mô hình & 10\% & 50\% & 100\% & Phút \\
+\midrule
+ViT & 48,38 & 65,26 & 75,18 & 8,5 \\
+ResNet-18 & 67,46 & 85,04 & 89,86 & 21,8 \\
+\bottomrule
+\end{tabular}
+\caption{Top-1 validation accuracy (\%) ở epoch tốt nhất, seed 0. Cột cuối cộng thời gian train và validation của ba lượt.}
+\label{tab:seed0}
+\end{table}
+
+Từ 100\% xuống 10\% dữ liệu, ViT giảm 26,80 điểm phần trăm và ResNet-18 giảm 22,40 điểm phần trăm. Số liệu từ một seed dùng để mô tả kết quả sơ bộ. Nhóm sẽ lặp thêm seed để ước lượng biến động.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.91\textwidth]{seed0_curves.pdf}
+\caption{Đường cong train và validation theo epoch ở ba mức dữ liệu, seed 0.}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{seed0_attention.pdf}
+\caption{Rollout của token CLS trên một ảnh validation và Mean Attention Distance theo block/head, tính trên 500 ảnh validation cân bằng lớp. Checkpoint là ViT 100\%, seed 0.}
+\end{figure*}
+
+\section{Khó khăn và kế hoạch còn lại}
+Giảm dữ liệu mà giữ nguyên số epoch cũng làm giảm số bước cập nhật. Do đó, bảng chính phản ánh độ nhạy với lượng dữ liệu dưới cùng ngân sách epoch. Chi phí được theo dõi riêng theo mô hình, tỉ lệ dữ liệu và thời gian chạy trên GPU.
+
+Sau milestone, nhóm sẽ bổ sung seed 1 và 2, thử bỏ positional embedding và dùng Mixup. Thí nghiệm DeiT dự kiến dùng ResNet-18 huấn luyện ở 10\% làm teacher \citep{touvron2021training}. Nhóm sẽ đối chiếu Attention Rollout \citep{abnar2020quantifying} và Grad-CAM \citep{selvaraju2017grad}, sau đó chạy đánh giá test khi đã khóa cấu hình, checkpoint và mã đánh giá.
+
+\section*{Khai báo sử dụng công cụ AI}
+Nhóm dùng AI để hỗ trợ triển khai mã huấn luyện, soạn kiểm thử, tổ chức thực nghiệm và soạn bản thảo Milestone.
+
+\bibliography{custom}
+\end{document}
