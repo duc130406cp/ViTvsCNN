@@ -1,0 +1,5 @@
+experiment,remaining_runs,estimated_gpu_hours,planning_multiplier
+E0_seed1_seed2,12,1.016104875333311,1
+E1_no_position,2,0.09887311202777349,1
+E2_mixup,4,0.703774135000014,2
+E3_distillation,3,0.041830571666667045,1

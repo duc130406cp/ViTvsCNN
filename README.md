@@ -1,16 +1,39 @@
 # ViTvsCNN
 
-So sánh ViT nhỏ và ResNet-18 trên CIFAR-10 ở ba mức dữ liệu huấn luyện.
+So sánh ViT nhỏ và ResNet-18 trên CIFAR-10 ở ba mức dữ liệu huấn luyện. T1–T3 có bốn pilot và sáu run seed 0, mỗi run 20 epoch. Báo cáo hoàn thiện và các phân tích còn lại được ghép ở tuần cuối.
 
 ## Chuẩn bị
 
 ```sh
-pip install -r requirements.txt
+pip install -r requirements-reproduce.txt
 python -m src.data --download
 python -m unittest discover -s tests
 ```
 
 `data/splits.npz` lưu 5.000 ảnh validation và ba tập train lồng nhau gồm 4.500, 22.500 và 45.000 ảnh. Cả hai mô hình đọc cùng tệp chỉ số.
+
+Để cài môi trường Windows/Python 3.11/CUDA 11.8 đã kiểm chứng tái tạo, tạo virtual environment rồi cài `pip install -r requirements-reproduce.txt`. `requirements.txt` dành cho môi trường PyTorch tương thích khác.
+
+## Dựng lại kết quả T1–T3
+
+Tải [artifact v1](https://github.com/duc130406cp/ViTvsCNN/releases/tag/t1-t3-v1) gồm checkpoint best/last, metric từng epoch, log TensorBoard, manifest split và hình phân tích. Repo riêng tư yêu cầu tài khoản GitHub có quyền đọc. Lệnh tải dùng thông tin đăng nhập Git hoặc biến môi trường `GH_TOKEN`.
+
+```sh
+python -m scripts.artifacts fetch
+python -m src.data --download
+python -m scripts.reproduce --device cuda --smoke-resume
+tensorboard --logdir runs
+```
+
+Có thể tải ZIP thủ công rồi giải nén bằng `python -m scripts.artifacts fetch --archive <duong-dan-zip>`. SHA256 của ZIP và từng tệp nằm trong [manifest artifact](results/artifacts.json). Lệnh khôi phục kiểm tra checksum trước khi ghi tệp.
+
+`scripts.reproduce` dựng lại hai bảng CSV, kiểm tra log, nạp sáu best checkpoint để đánh giá validation, tạo lại đường cong và attention trên 500 ảnh validation. `--smoke-resume` kiểm tra hai run thực hai epoch trên tập 10%, mô phỏng ngắt sau epoch đầu rồi đối chiếu với chạy liên tục. `--device cpu` dùng được cho máy CPU, với dung sai validation 0,2 điểm phần trăm khi đổi precision.
+
+Việc dựng bảng/hình sử dụng artifact đã huấn luyện. Các lệnh train bên dưới huấn luyện lại từ đầu và tạo run riêng theo môi trường thực tế.
+
+Các run lịch sử ghi parent commit `3744c1f` do mã được chạy trước khi commit. Nội dung bốn tệp huấn luyện được xác nhận bằng `source_id` khớp commit `8e9d3761484ed6cfbed622b6b8727489a473f8ab`. Manifest artifact ghi cả hai mốc này để truy vết.
+
+Nghiệm thu T1–T3 đã đạt trên một bản clone mới và virtual environment riêng với Python 3.11.9, PyTorch 2.7.1/CUDA 11.8 và RTX 2060. Artifact được tải từ GitHub Release và kiểm tra SHA256. Dữ liệu dùng cache CIFAR-10 được torchvision kiểm tra tính toàn vẹn. Cả 10 kiểm thử đạt, hai bảng CSV khớp, sáu checkpoint tái hiện validation, rollout/distance khớp và hai mô hình tiếp tục sau ngắt với trọng số khớp chạy liên tục.
 
 ## Pilot
 
@@ -34,6 +57,22 @@ tensorboard --logdir runs
 ```
 
 Mỗi run lưu `validation.json`, `best.pt`, `last.pt` và log TensorBoard trong `runs/`. `python -m src.eval --run-dir runs/<run_id>` dùng best checkpoint cho đợt đánh giá test cuối.
+
+[Giao thức v1](configs/protocol_v1.json) cố định split, seed, augmentation, optimizer, checkpoint và danh sách E0–E3 với 27 lượt huấn luyện. E0 đã xong seed 0. E1 dùng cùng cấu hình ViT với `use_pos=false`. E2 thêm Mixup alpha 0,2. E3 dùng teacher CNN 10% cùng seed, đóng băng teacher, giữ augmentation cơ sở và loss hard distillation.
+
+Ngân sách 20 epoch được chốt sau pilot trên RTX 2060 để bảo đảm cùng ngân sách epoch cho cả hai mô hình và ba mức dữ liệu. Pilot kiểm chứng một tổ hợp LR `0.001`, weight decay `0.05` cho mỗi mô hình, sau đó kiểm tra lại ở 10%. Kết quả phản ánh recipe và ngân sách này. Thay đổi epoch hoặc recipe cần protocol mới và chạy lại các ô đối chứng liên quan.
+
+## Chi phí và phạm vi còn lại
+
+[Bảng chi phí](results/cost.csv) lưu thời gian train/validation thực tế của sáu run, cộng thời gian ghi cặp best/last đo bổ sung năm lần. Phép đo bổ sung dùng trạng thái last trên GPU khi CUDA sẵn sàng, bao gồm chuyển tensor để ghi tệp. Đây là ước tính chi phí ghi qua hệ điều hành. Các metric lịch sử giữ định nghĩa thời gian train/validation ban đầu.
+
+[Ngân sách còn lại](results/budget.csv) dự trù E0 seed 1/2, E1, E2 và E3. E1 dùng thời gian ViT tương ứng. E2 dùng hệ số dự phòng 2 lần baseline. E3 được đo bằng một epoch student và teacher thật, kèm validation và checkpoint. Để giữ 30% thời gian cho khôi phục, kiểm tra và phân tích, lấy tổng giờ ước tính chia cho 0,7. Cần đo lại khi chuyển GPU.
+
+Trên RTX 2060 hiện tại, 21 run còn lại dự kiến khoảng 1,86 giờ huấn luyện, tương ứng 2,66 giờ cấp phát có dự phòng. Đây là dự toán từ các phép đo và hệ số trên.
+
+```sh
+python -m scripts.measure_cost --distillation
+```
 
 Notebook ViT gọi cùng mã huấn luyện. Trên Kaggle, mở notebook từ bản clone hoặc đặt `VIT_REPO` tới bản clone. Có thể đặt `VIT_CONFIG`, `FRAC`, `SEED` và `NUM_WORKERS` qua biến môi trường.
 

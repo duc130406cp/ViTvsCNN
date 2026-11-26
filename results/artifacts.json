@@ -1,0 +1,199 @@
+{
+  "repository": "duc130406cp/ViTvsCNN",
+  "tag": "t1-t3-v1",
+  "code_commit": "8e9d3761484ed6cfbed622b6b8727489a473f8ab",
+  "training_source_id": "5e1b035e125e9b80894da2396356c276e489e426cc83c3024921e8bffb8e468f",
+  "recorded_parent_commit": "3744c1f9867d580d83ea87c16da97094ac1258c1",
+  "filename": "t1-t3-artifacts.zip",
+  "sha256": "87339a6366341e2b7a5750e97cf0856a86e57824cefd48b04d8f836316588537",
+  "bytes": 509286415,
+  "files": {
+    "data/splits.npz": {
+      "sha256": "72a2f5c99890e83ba70af99725ec5d97e933ff802c30a9e3c902cd22a27d5120",
+      "bytes": 218743
+    },
+    "runs/seed0_attention.json": {
+      "sha256": "df31f85e4d96bfd6971c0449f5ff7a305c0538753809f2817b6574a20fb7a072",
+      "bytes": 8428
+    },
+    "runs/seed0_attention.pdf": {
+      "sha256": "b92668164471837f5d4a5e8ee715d20c7fcb32d2c0e198412744182dc6640155",
+      "bytes": 23942
+    },
+    "runs/seed0_curves.pdf": {
+      "sha256": "ed59fde736fb5ff2e6e76f3c2607385f6b72870a80b2a0dc14922efdf79c4a77",
+      "bytes": 14692
+    },
+    "runs/resnet18_f010_s2026_pilot_pilot-v1_8aed8e9f32f7/validation.json": {
+      "sha256": "65e2c041c2f5c64e604a0c5be98ae1f4571483ebf709ed0a5404966852fae6fc",
+      "bytes": 5986
+    },
+    "runs/resnet18_f010_s2026_pilot_pilot-v1_8aed8e9f32f7/best.pt": {
+      "sha256": "20c86469820b2ed002e3e245593d0971b42cff3cf554116e98a2e74b47aba271",
+      "bytes": 11247051
+    },
+    "runs/resnet18_f010_s2026_pilot_pilot-v1_8aed8e9f32f7/last.pt": {
+      "sha256": "9483f0931dad3ce03e870af16fe1aac12eee458f560c529f22d03c882b970f89",
+      "bytes": 44947295
+    },
+    "runs/resnet18_f010_s2026_pilot_pilot-v1_8aed8e9f32f7/tensorboard/events.out.tfevents.1795707326.nvduc.17212.0": {
+      "sha256": "ffd25e7096a0df82f51a8563e02b920e90dc0fa156dd8db4fea3f8c7785f6caf",
+      "bytes": 4981
+    },
+    "runs/resnet18_f100_s2026_pilot_pilot-v1_6dd083fadc62/validation.json": {
+      "sha256": "976b8bd78045ca719a7c375cf28f220c22a0b6be42dd026ebf6fb26b8b2969e9",
+      "bytes": 6025
+    },
+    "runs/resnet18_f100_s2026_pilot_pilot-v1_6dd083fadc62/best.pt": {
+      "sha256": "c2510fa80bbd6105f667de2670455c8eede2f773d322d419f05d30af1d501264",
+      "bytes": 11247051
+    },
+    "runs/resnet18_f100_s2026_pilot_pilot-v1_6dd083fadc62/last.pt": {
+      "sha256": "888d31cee9d1785f4eebc11d72369c9ef2c1429b881bc7dc6721dfb8c4299306",
+      "bytes": 44947295
+    },
+    "runs/resnet18_f100_s2026_pilot_pilot-v1_6dd083fadc62/tensorboard/events.out.tfevents.1795706517.nvduc.24532.0": {
+      "sha256": "8b215b7aba0d875a1f344ea389ea6cb575e4e8f15004c1f408f4909d11a3f766",
+      "bytes": 4981
+    },
+    "runs/vit_f010_s2026_pilot_pilot-v1_0babffd19fb1/validation.json": {
+      "sha256": "86d26b02fc7a36fe38cf5df565541ac7344418e3d9eb49450961f9bbaa2a456f",
+      "bytes": 5989
+    },
+    "runs/vit_f010_s2026_pilot_pilot-v1_0babffd19fb1/best.pt": {
+      "sha256": "8c9f925c02cd5cf3e3fa6c1f6596afadb2e99a8f5eb8071a40cf3d5ccd65c18d",
+      "bytes": 10798835
+    },
+    "runs/vit_f010_s2026_pilot_pilot-v1_0babffd19fb1/last.pt": {
+      "sha256": "a8031719fc2e4b46911738e5db2553fd436ef4d796232cdfda40b4fa2e882ab6",
+      "bytes": 43232283
+    },
+    "runs/vit_f010_s2026_pilot_pilot-v1_0babffd19fb1/tensorboard/events.out.tfevents.1795706466.nvduc.12132.0": {
+      "sha256": "be29831bf3ea0d0ccce3127cfa502a5bcfdcb9211cc6361907f64c6389634fea",
+      "bytes": 4981
+    },
+    "runs/vit_f100_s2026_pilot_pilot-v1_de98c4ce3dcf/validation.json": {
+      "sha256": "7cff2b2c3b4583e7c85b87f9d764f1d697d33b96e7010bc5cf57259396abf1e9",
+      "bytes": 5996
+    },
+    "runs/vit_f100_s2026_pilot_pilot-v1_de98c4ce3dcf/best.pt": {
+      "sha256": "e1c6b18e6171b536e3bf9e8e1304f3b13d267d0be53ab4a1dd418c2d2966a26c",
+      "bytes": 10798835
+    },
+    "runs/vit_f100_s2026_pilot_pilot-v1_de98c4ce3dcf/last.pt": {
+      "sha256": "5639d63c1b58723ba4121abc80b98cfe82b2693c185ae49e2a48e58f77f210d7",
+      "bytes": 43232283
+    },
+    "runs/vit_f100_s2026_pilot_pilot-v1_de98c4ce3dcf/tensorboard/events.out.tfevents.1795706134.nvduc.16808.0": {
+      "sha256": "6e6933a79790a94102d09a785814f2853b77ad322dc7044fcb1a08c3443e9976",
+      "bytes": 4981
+    },
+    "runs/resnet18_f010_s0_E0_v1_2db060740848/validation.json": {
+      "sha256": "6f2ac5d8308beccc56e506421fd91f4568724a0f5246db3ac994de94e01169c4",
+      "bytes": 5960
+    },
+    "runs/resnet18_f010_s0_E0_v1_2db060740848/best.pt": {
+      "sha256": "a1a17d9d739d1f440255b3fb218dd3c467189c85325e955a4649d099473b4dcb",
+      "bytes": 11247051
+    },
+    "runs/resnet18_f010_s0_E0_v1_2db060740848/last.pt": {
+      "sha256": "7f675fd8ab925f553d0128a82e12e73ab6c68c2f5be1482402f64996159566fa",
+      "bytes": 44947231
+    },
+    "runs/resnet18_f010_s0_E0_v1_2db060740848/tensorboard/events.out.tfevents.1795707514.nvduc.20356.0": {
+      "sha256": "347e752de2e341baedd5b313039fdec911d1e88bbd56ccfc23281bcf8522f342",
+      "bytes": 4981
+    },
+    "runs/resnet18_f050_s0_E0_v1_3d7d94747f77/validation.json": {
+      "sha256": "1fbee6aa135d594c2790027e4929cc7adefed492dacc389903205a717bc22179",
+      "bytes": 6003
+    },
+    "runs/resnet18_f050_s0_E0_v1_3d7d94747f77/best.pt": {
+      "sha256": "1c3055564cabefdfbc55820f516ad94c19ec1dec833856927454c62f566bc309",
+      "bytes": 11247051
+    },
+    "runs/resnet18_f050_s0_E0_v1_3d7d94747f77/last.pt": {
+      "sha256": "4dd2204914126b3bf553f3aef529dca2e1c74e55f7035e9165ac118c32d7d9f4",
+      "bytes": 44947231
+    },
+    "runs/resnet18_f050_s0_E0_v1_3d7d94747f77/tensorboard/events.out.tfevents.1795707773.nvduc.31280.0": {
+      "sha256": "6f8750c0c1164222368083b86571d1a706432a3e76a0a7480a6b4c37ee6708b4",
+      "bytes": 4981
+    },
+    "runs/resnet18_f100_s0_E0_v1_51a152823c2a/validation.json": {
+      "sha256": "4fc28ca613707261951c4f823e1187822c99c01a254b3c433c4ce82577eb179d",
+      "bytes": 5991
+    },
+    "runs/resnet18_f100_s0_E0_v1_51a152823c2a/best.pt": {
+      "sha256": "81ae7db986476b5acafe7225c5582485fb02cb7ea649fbfe8bb4e775e3ecde51",
+      "bytes": 11247051
+    },
+    "runs/resnet18_f100_s0_E0_v1_51a152823c2a/last.pt": {
+      "sha256": "28079dd1c4db8d130a5980412930b783dba2784ef8f69c8746c9ec82b4a7c5d5",
+      "bytes": 44947231
+    },
+    "runs/resnet18_f100_s0_E0_v1_51a152823c2a/tensorboard/events.out.tfevents.1795708503.nvduc.24628.0": {
+      "sha256": "ec6df4cc75ccd185d6d392c16749e71be1272971c40bcd8ddf169c019f14b1b4",
+      "bytes": 4981
+    },
+    "runs/vit_f010_s0_E0_v1_5be4afcb8486/validation.json": {
+      "sha256": "bc9f8e23d8777ce0fc2d045ac209c9d1825ae8fef239ce9b19594379857bcca1",
+      "bytes": 5980
+    },
+    "runs/vit_f010_s0_E0_v1_5be4afcb8486/best.pt": {
+      "sha256": "7d6c7a45c990ca34a99775ed6eafc08fc009193c44bc443639958d31fa3d05e7",
+      "bytes": 10798771
+    },
+    "runs/vit_f010_s0_E0_v1_5be4afcb8486/last.pt": {
+      "sha256": "1a68ef6cfe5bb18f75de09fd8f47a63b6381a08f16ea5c2edeff089826ecd8fb",
+      "bytes": 43232219
+    },
+    "runs/vit_f010_s0_E0_v1_5be4afcb8486/tensorboard/events.out.tfevents.1795707466.nvduc.9092.0": {
+      "sha256": "eb5eef3ec8ce10497f261c5f758300c15ed027466e20efef172f0ff94eea0796",
+      "bytes": 4981
+    },
+    "runs/vit_f050_s0_E0_v1_cc6e65aa3cd7/validation.json": {
+      "sha256": "10eb7b4bec423766363d66dd018fdaf194b6629a01755ddfa57b6ed6184e5f6d",
+      "bytes": 5965
+    },
+    "runs/vit_f050_s0_E0_v1_cc6e65aa3cd7/best.pt": {
+      "sha256": "8e03235b2323bf3ab78e7c28a7c5e4cefb506dbf18c395b34a9ba80c5a0c7f10",
+      "bytes": 10798771
+    },
+    "runs/vit_f050_s0_E0_v1_cc6e65aa3cd7/last.pt": {
+      "sha256": "a18ceb5a5f61d68bb600cbf1bd3a6fd67e4fe31529b8f1c4f40a9c4e7d80e5bf",
+      "bytes": 43232219
+    },
+    "runs/vit_f050_s0_E0_v1_cc6e65aa3cd7/tensorboard/events.out.tfevents.1795707610.nvduc.29456.0": {
+      "sha256": "f255b2d624b11bc6a31e7d9a5afe28d5517ddf11c0288e89638b8379f80fffb5",
+      "bytes": 4981
+    },
+    "runs/vit_f100_s0_E0_v1_affc5eae3473/validation.json": {
+      "sha256": "df1f62b3bb1396b3aa78a294c28b60fe07ec9399d88e98fb40a15df8fc4701b8",
+      "bytes": 5981
+    },
+    "runs/vit_f100_s0_E0_v1_affc5eae3473/best.pt": {
+      "sha256": "ea4e259c5e04037ec51ab890717032c499eabe79bd305127417a0eaf966f4d1d",
+      "bytes": 10798771
+    },
+    "runs/vit_f100_s0_E0_v1_affc5eae3473/last.pt": {
+      "sha256": "148d99815d35c02e3f0809fee601b62a8c9c5616c9b881aa79e5f04144b383aa",
+      "bytes": 43232219
+    },
+    "runs/vit_f100_s0_E0_v1_affc5eae3473/tensorboard/events.out.tfevents.1795708183.nvduc.16864.0": {
+      "sha256": "5d6b9ee39e3e84f4d568013ba06a812a9d3ef0068a8394189df2b7733820f23f",
+      "bytes": 4981
+    },
+    "runs/timing/resnet18_f050_s2026_pilot_pilot-v1_f83479fb26d0/validation.json": {
+      "sha256": "a47c184a5328bb60b3a680a56afa1baf230d7e929369b256dde83d089d546f49",
+      "bytes": 1248
+    },
+    "runs/timing/vit_f050_s2026_pilot_pilot-v1_727f07474e59/validation.json": {
+      "sha256": "ee11e0c836c0c6c8aa1964e2fcbd80b6d7de7e4340f450e3f605b0077df82261",
+      "bytes": 1235
+    }
+  },
+  "url": "https://github.com/duc130406cp/ViTvsCNN/releases/download/t1-t3-v1/t1-t3-artifacts.zip",
+  "api_url": "https://api.github.com/repos/duc130406cp/ViTvsCNN/releases/assets/796833546",
+  "release_url": "https://github.com/duc130406cp/ViTvsCNN/releases/tag/t1-t3-v1"
+}
