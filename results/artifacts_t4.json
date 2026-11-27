@@ -309,5 +309,9 @@
       "sha256": "43a4e3c2ce19e165e2a13128e5b02365ae928d5b672b008b52be0c2dcbbead1b",
       "bytes": 10441
     }
-  }
+  },
+  "code_commit": "1d68be1a83794b78088f87be565911a2fcb5f4de",
+  "url": "https://github.com/duc130406cp/ViTvsCNN/releases/download/t4-v1/t4-artifacts.zip",
+  "api_url": "https://api.github.com/repos/duc130406cp/ViTvsCNN/releases/assets/801036468",
+  "release_url": "https://github.com/duc130406cp/ViTvsCNN/releases/tag/t4-v1"
 }

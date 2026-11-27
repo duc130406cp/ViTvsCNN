@@ -1,6 +1,6 @@
 # ViTvsCNN
 
-So sánh ViT nhỏ và ResNet-18 trên CIFAR-10 ở ba mức dữ liệu huấn luyện. T1–T3 có bốn pilot và sáu run seed 0, mỗi run 20 epoch. Báo cáo hoàn thiện và các phân tích còn lại được ghép ở tuần cuối.
+So sánh ViT nhỏ và ResNet-18 trên CIFAR-10 ở ba mức dữ liệu huấn luyện. T1–T3 có bốn pilot và sáu run seed 0. T4 bổ sung 17 run: E0 seed 1–2, E1 và E3. Mỗi run 20 epoch. E2, báo cáo hoàn thiện và các phân tích còn lại được ghép ở các tuần sau.
 
 ## Chuẩn bị
 
@@ -28,6 +28,20 @@ tensorboard --logdir runs
 Có thể tải ZIP thủ công rồi giải nén bằng `python -m scripts.artifacts fetch --archive <duong-dan-zip>`. SHA256 của ZIP và từng tệp nằm trong [manifest artifact](results/artifacts.json). Lệnh khôi phục kiểm tra checksum trước khi ghi tệp.
 
 `scripts.reproduce` dựng lại hai bảng CSV, kiểm tra log, nạp sáu best checkpoint để đánh giá validation, tạo lại đường cong và attention trên 500 ảnh validation. `--smoke-resume` kiểm tra hai run thực hai epoch trên tập 10%, mô phỏng ngắt sau epoch đầu rồi đối chiếu với chạy liên tục. `--device cpu` dùng được cho máy CPU, với dung sai validation 0,2 điểm phần trăm khi đổi precision.
+
+## Kết quả T4
+
+[Artifact t4-v1](https://github.com/duc130406cp/ViTvsCNN/releases/tag/t4-v1) gồm 17 run trên RTX 4060: E0 seed 1–2 (12 run), E1 ở 10% và 100% seed 0 (2 run), E3 ở 10% seed 0–2 (3 run). Mỗi run có `validation.json`, `best.pt`, `last.pt`, log TensorBoard, kèm `runs/t4_log.txt`. Cần khôi phục artifact v1 trước vì artifact này dùng `data/splits.npz` và teacher seed 0.
+
+```sh
+python -m scripts.artifacts fetch
+python -m scripts.artifacts fetch --manifest results/artifacts_t4.json
+python -m scripts.make_t4_tables
+```
+
+`make_t4_tables` ghi [E0 theo seed](results/e0_runs.csv), [E0 mean ± std](results/e0_summary.csv), [E1](results/e1_validation.csv) và [E3](results/e3_validation.csv) vào `results/`. Đây là kết quả validation. Test chưa được đánh giá.
+
+E0/E1 dùng nguyên bốn tệp huấn luyện của T1–T3, xác nhận bằng `training_source_id` trong [manifest t4](results/artifacts_t4.json). E3 có `distillation_source_id` riêng, tính thêm từ `src/deit.py` và `src/distill.py`. Seed 0 chạy trên RTX 2060, các run T4 chạy trên RTX 4060. Đánh giá lại sáu checkpoint seed 0 trên RTX 4060 lệch tối đa 0,02 điểm phần trăm validation.
 
 Việc dựng bảng/hình sử dụng artifact đã huấn luyện. Các lệnh train bên dưới huấn luyện lại từ đầu và tạo run riêng theo môi trường thực tế.
 
@@ -58,7 +72,15 @@ tensorboard --logdir runs
 
 Mỗi run lưu `validation.json`, `best.pt`, `last.pt` và log TensorBoard trong `runs/`. `python -m src.eval --run-dir runs/<run_id>` dùng best checkpoint cho đợt đánh giá test cuối.
 
-[Giao thức v1](configs/protocol_v1.json) cố định split, seed, augmentation, optimizer, checkpoint và danh sách E0–E3 với 27 lượt huấn luyện. E0 đã xong seed 0. E1 dùng cùng cấu hình ViT với `use_pos=false`. E2 thêm Mixup alpha 0,2. E3 dùng teacher CNN 10% cùng seed, đóng băng teacher, giữ augmentation cơ sở và loss hard distillation.
+[Giao thức v1](configs/protocol_v1.json) cố định split, seed, augmentation, optimizer, checkpoint và danh sách E0–E3 với 27 lượt huấn luyện. E0, E1 và E3 đã xong. E2 chưa chạy. E1 dùng cùng cấu hình ViT với `use_pos=false`. E2 thêm Mixup alpha 0,2. E3 dùng teacher CNN 10% cùng seed, đóng băng teacher, giữ augmentation cơ sở và loss hard distillation. Dự đoán và checkpoint của E3 dựa trên trung bình xác suất của head cls và head dist.
+
+```sh
+python -m src.train --config configs/vit_e1.json --fraction 0.1 --seed 0
+python -m src.distill --config configs/vit_deit_e3.json --seed 0
+python -m scripts.run_t4
+```
+
+`src.distill` tìm teacher ResNet-18 E0 10% cùng seed trong `runs/`. `scripts.run_t4` chạy lần lượt 17 run T4 và tiếp tục từ `last.pt` nếu bị ngắt.
 
 Ngân sách 20 epoch được chốt sau pilot trên RTX 2060 để bảo đảm cùng ngân sách epoch cho cả hai mô hình và ba mức dữ liệu. Pilot kiểm chứng một tổ hợp LR `0.001`, weight decay `0.05` cho mỗi mô hình, sau đó kiểm tra lại ở 10%. Kết quả phản ánh recipe và ngân sách này. Thay đổi epoch hoặc recipe cần protocol mới và chạy lại các ô đối chứng liên quan.
 
