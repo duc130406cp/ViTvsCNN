@@ -1,0 +1,4 @@
+seed,best_epoch,val_accuracy,val_cls_accuracy,val_dist_accuracy,teacher_agreement,teacher_val_accuracy,vit_e0_val_accuracy,difference_vs_vit,teacher_run_id,run_id
+0,19,48.98,49.06,48.62,53.02,67.46,48.38,0.6,resnet18_f010_s0_E0_v1_2db060740848,vit_deit_f010_s0_E3_v1_145dfb3079c2
+1,20,47.98,47.98,47.86,53.12,65.88,48.2,-0.22,resnet18_f010_s1_E0_v1_cb92eb13c41b,vit_deit_f010_s1_E3_v1_1829cd96283b
+2,20,48.64,48.48,48.76,52.76,65.58,48.3,0.34,resnet18_f010_s2_E0_v1_faa74c7d2c72,vit_deit_f010_s2_E3_v1_033387f0ad41

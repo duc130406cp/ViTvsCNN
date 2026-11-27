@@ -134,6 +134,19 @@ class ProtocolTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "confirmation"):
                 evaluate_test_run(resumed, Path(directory), device, 0)
 
+    def test_distillation_config_and_token_weight_decay(self):
+        from src.distill import DistillConfig, make_optimizer
+
+        config = DistillConfig(**json.loads(Path("configs/vit_deit_e3.json").read_text(encoding="utf-8")))
+        with self.assertRaises(ValueError):
+            DistillConfig(**{**asdict(config), "teacher_fraction": 1.0})
+        student = DistilledViT()
+        decay, no_decay = make_optimizer(student, config).param_groups
+        tokens = {id(parameter) for parameter in (student.cls, student.pos, student.dist_token, student.dist_pos)}
+        self.assertTrue(tokens <= {id(parameter) for parameter in no_decay["params"]})
+        self.assertEqual(no_decay["weight_decay"], 0.0)
+        self.assertIn(id(student.dist_head.weight), {id(parameter) for parameter in decay["params"]})
+
     @staticmethod
     def _interrupt():
         raise InterruptedError

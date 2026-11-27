@@ -36,6 +36,58 @@ def github_token():
     return credentials["password"]
 
 
+def write_archive(destination, paths):
+    files = {}
+    with zipfile.ZipFile(destination, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
+        for path in paths:
+            with path.open("rb") as stream:
+                digest = sha256(stream)
+            name = path.as_posix()
+            files[name] = {"sha256": digest, "bytes": path.stat().st_size}
+            archive.write(path, name)
+    with destination.open("rb") as stream:
+        return files, sha256(stream)
+
+
+def pack_t4(destination, manifest):
+    """Package the week-4 runs: E0 seeds 1-2, E1 and E3, with best/last checkpoints and logs."""
+    from scripts.make_main_table import read_runs
+    from src.distill import distill_source_id
+    from src.experiment import source_id
+
+    if destination.exists():
+        raise FileExistsError(destination)
+    runs_dir = Path("runs")
+    runs = [run for seed in (1, 2) for run in read_runs(runs_dir, "E0", "v1", seed)]
+    runs += list(read_runs(runs_dir, "E1", "v1", 0))
+    runs += [run for seed in (0, 1, 2) for run in read_runs(runs_dir, "E3", "v1", seed)]
+    baseline = [run for run in runs if run["config"]["experiment"] != "E3"]
+    distilled = [run for run in runs if run["config"]["experiment"] == "E3"]
+    if len(baseline) != 14 or len(distilled) != 3:
+        raise ValueError(f"Expected 14 E0/E1 and 3 E3 completed runs, found {len(baseline)} and {len(distilled)}")
+    if {run["source_id"] for run in baseline} != {source_id()}:
+        raise ValueError("E0/E1 runs do not match the recorded training source")
+    if {run["source_id"] for run in distilled} != {distill_source_id()}:
+        raise ValueError("E3 runs do not match the current distillation source")
+    paths = [runs_dir / "t4_log.txt"]
+    for run in runs:
+        directory = runs_dir / run["run_id"]
+        paths.extend(directory / name for name in ("validation.json", "best.pt", "last.pt"))
+        paths.extend(sorted((directory / "tensorboard").glob("events.out.tfevents.*")))
+    files, digest = write_archive(destination, paths)
+    metadata = {
+        "repository": REPOSITORY, "tag": "t4-v1", "requires": "t1-t3-v1",
+        "training_source_id": source_id(), "distillation_source_id": distill_source_id(),
+        "recorded_commit": sorted({run["commit"] for run in runs}),
+        "hardware": sorted({run["environment"]["hardware"] for run in runs}),
+        "runs": sorted(run["run_id"] for run in runs),
+        "filename": destination.name, "sha256": digest, "bytes": destination.stat().st_size,
+        "files": files,
+    }
+    manifest.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    print(f"Packed {len(files)} files, {metadata['bytes']} bytes, SHA256 {digest}")
+
+
 def pack(destination):
     from scripts.make_main_table import read_runs
     from src.experiment import source_id
@@ -52,16 +104,7 @@ def pack(destination):
         paths.extend(directory / name for name in ("validation.json", "best.pt", "last.pt"))
         paths.extend(sorted((directory / "tensorboard").glob("events.out.tfevents.*")))
     paths.extend(sorted(Path("runs/timing").glob("*/validation.json")))
-    files = {}
-    with zipfile.ZipFile(destination, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
-        for path in paths:
-            with path.open("rb") as stream:
-                digest = sha256(stream)
-            name = path.as_posix()
-            files[name] = {"sha256": digest, "bytes": path.stat().st_size}
-            archive.write(path, name)
-    with destination.open("rb") as stream:
-        digest = sha256(stream)
+    files, digest = write_archive(destination, paths)
     metadata = {
         "repository": REPOSITORY, "tag": "t1-t3-v1", "code_commit": CODE_COMMIT,
         "training_source_id": source_id(), "recorded_parent_commit": runs[0]["commit"],
@@ -72,9 +115,12 @@ def pack(destination):
     print(f"Packed {len(files)} files, {metadata['bytes']} bytes, SHA256 {digest}")
 
 
-def fetch(archive_path):
-    metadata = json.loads(MANIFEST.read_text(encoding="utf-8"))
+def fetch(archive_path, manifest=None):
+    manifest = manifest or MANIFEST
+    metadata = json.loads(manifest.read_text(encoding="utf-8"))
     if archive_path is None:
+        if "api_url" not in metadata:
+            raise ValueError(f"{manifest} has no release download yet; pass --archive with the local ZIP")
         archive_path = Path("runs") / metadata["filename"]
         archive_path.parent.mkdir(parents=True, exist_ok=True)
         if not archive_path.exists():
@@ -177,15 +223,21 @@ def main():
     subparsers = parser.add_subparsers(dest="command", required=True)
     pack_parser = subparsers.add_parser("pack")
     pack_parser.add_argument("--output", type=Path, default=Path("runs/t1-t3-artifacts.zip"))
+    pack_t4_parser = subparsers.add_parser("pack-t4")
+    pack_t4_parser.add_argument("--output", type=Path, default=Path("runs/t4-artifacts.zip"))
+    pack_t4_parser.add_argument("--manifest", type=Path, default=Path("results/artifacts_t4.json"))
     fetch_parser = subparsers.add_parser("fetch")
     fetch_parser.add_argument("--archive", type=Path)
+    fetch_parser.add_argument("--manifest", type=Path, help=f"Default: {MANIFEST}")
     verify_parser = subparsers.add_parser("verify")
     verify_parser.add_argument("--device", choices=("cuda", "cpu"))
     args = parser.parse_args()
     if args.command == "pack":
         pack(args.output)
+    elif args.command == "pack-t4":
+        pack_t4(args.output, args.manifest)
     elif args.command == "fetch":
-        fetch(args.archive)
+        fetch(args.archive, args.manifest)
     else:
         verify(args.device)
 

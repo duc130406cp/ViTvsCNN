@@ -1,0 +1,3 @@
+model,fraction,seed,best_epoch,val_accuracy_no_pos,val_loss_no_pos,val_accuracy_e0,difference,run_id
+vit,0.1,0,20,45.06,1.5213,48.38,-3.32,vit_f010_s0_E1_v1_4a1fd29d510b
+vit,1.0,0,18,68.8,0.909,75.18,-6.38,vit_f100_s0_E1_v1_3cbc9f7fa406
