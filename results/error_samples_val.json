@@ -143,7 +143,7 @@
         "cnn_conf": 1.0,
         "vit_pred": 0,
         "vit_class": "airplane",
-        "vit_conf": 0.9445,
+        "vit_conf": 0.9447,
         "gradcam_4x4": [
           [
             0.14910000562667847,
@@ -181,10 +181,10 @@
         "true_class": "ship",
         "cnn_pred": 0,
         "cnn_class": "airplane",
-        "cnn_conf": 0.9967,
+        "cnn_conf": 0.9966,
         "vit_pred": 8,
         "vit_class": "ship",
-        "vit_conf": 0.9601,
+        "vit_conf": 0.96,
         "gradcam_4x4": [
           [
             0.3961000144481659,
@@ -220,7 +220,7 @@
         "true_class": "deer",
         "cnn_pred": 5,
         "cnn_class": "dog",
-        "cnn_conf": 0.6924,
+        "cnn_conf": 0.6928,
         "vit_pred": 4,
         "vit_class": "deer",
         "vit_conf": 0.9659,
@@ -300,10 +300,10 @@
         "true_class": "horse",
         "cnn_pred": 5,
         "cnn_class": "dog",
-        "cnn_conf": 0.9647,
+        "cnn_conf": 0.9648,
         "vit_pred": 5,
         "vit_class": "dog",
-        "vit_conf": 0.9017,
+        "vit_conf": 0.9018,
         "gradcam_4x4": [
           [
             0.20170000195503235,

@@ -1,6 +1,6 @@
 # ViTvsCNN
 
-So sánh ViT nhỏ và ResNet-18 trên CIFAR-10 ở ba mức dữ liệu huấn luyện. T1–T3 có bốn pilot và sáu run seed 0. T4 bổ sung 17 run: E0 seed 1–2, E1 và E3. Mỗi run 20 epoch. E2, báo cáo hoàn thiện và các phân tích còn lại được ghép ở các tuần sau.
+So sánh ViT nhỏ và ResNet-18 trên CIFAR-10 ở ba mức dữ liệu huấn luyện. T1–T3 có bốn pilot và sáu run seed 0. T4 bổ sung 17 run (E0 seed 1–2, E1, E3) và 4 run E2 Mixup ($\alpha=0{,}2$). Mỗi run 20 epoch. Đánh giá tập test cuối và ghép báo cáo hoàn thiện thực hiện ở T5–T6.
 
 ## Chuẩn bị
 
@@ -70,17 +70,22 @@ python -m scripts.make_main_table --protocol v1 --seed 0 --curves runs/seed0_cur
 tensorboard --logdir runs
 ```
 
-Mỗi run lưu `validation.json`, `best.pt`, `last.pt` và log TensorBoard trong `runs/`. `python -m src.eval --run-dir runs/<run_id>` dùng best checkpoint cho đợt đánh giá test cuối.
+Mỗi run lưu `validation.json`, `best.pt`, `last.pt` và log TensorBoard trong `runs/`. `python -m src.eval --run-dir runs/<run_id>` dùng best checkpoint cho đợt đánh giá test cuối (hỗ trợ cả `vit`, `resnet18` ở E0/E1/E2 và `vit_deit` ở E3 với trung bình xác suất hai head).
 
-[Giao thức v1](configs/protocol_v1.json) cố định split, seed, augmentation, optimizer, checkpoint và danh sách E0–E3 với 27 lượt huấn luyện. E0, E1 và E3 đã xong. E2 chưa chạy. E1 dùng cùng cấu hình ViT với `use_pos=false`. E2 thêm Mixup alpha 0,2. E3 dùng teacher CNN 10% cùng seed, đóng băng teacher, giữ augmentation cơ sở và loss hard distillation. Dự đoán và checkpoint của E3 dựa trên trung bình xác suất của head cls và head dist.
+[Giao thức v1](configs/protocol_v1.json) cố định split, seed, augmentation, optimizer, checkpoint và danh sách E0–E3 với 27 lượt huấn luyện (đã hoàn thành đủ 27/27 lượt trên validation). E1 dùng cùng cấu hình ViT với `use_pos=false`. E2 thêm Mixup ($\alpha=0{,}2$, áp dụng mọi batch train, không Mixup khi eval) trong `src/mixup.py` để giữ nguyên `source_id` của bốn tệp nền. E3 dùng teacher CNN 10% cùng seed, đóng băng teacher, giữ augmentation cơ sở và loss hard distillation. Dự đoán và checkpoint của E3 dựa trên trung bình xác suất của head cls và head dist.
 
 ```sh
 python -m src.train --config configs/vit_e1.json --fraction 0.1 --seed 0
 python -m src.distill --config configs/vit_deit_e3.json --seed 0
 python -m scripts.run_t4
+python -m scripts.run_e2
+python -m scripts.make_e2_table
+python -m scripts.plot_curves
+python -m src.gradcam --device cuda --fraction 1.0
+python -m src.gradcam --device cuda --fraction 0.1 --out-samples results/error_samples_val_10.json --out-gradcam report/figures/gradcam_4groups_val_10.pdf --out-cm report/figures/confusion_matrix_val_10.pdf
 ```
 
-`src.distill` tìm teacher ResNet-18 E0 10% cùng seed trong `runs/`. `scripts.run_t4` chạy lần lượt 17 run T4 và tiếp tục từ `last.pt` nếu bị ngắt.
+`src.distill` tìm teacher ResNet-18 E0 10% cùng seed trong `runs/`. `scripts.run_t4` chạy lần lượt 17 run T4 và `scripts.run_e2` chạy 4 run E2 Mixup; cả hai đều tiếp tục từ `last.pt` nếu bị ngắt. `scripts.make_e2_table` xuất [E2](results/e2_validation.csv), `scripts.plot_curves` vẽ đường cong E0 (3 seed) và E2 so với E0 vào `report/figures/`, còn `src.gradcam` xuất ma trận nhầm lẫn, [bảng lỗi theo lớp](results/val_class_errors.csv), [manifest 4 nhóm mẫu 100%](results/error_samples_val.json) / [10%](results/error_samples_val_10.json) và hình Grad-CAM vào `report/figures/`.
 
 Ngân sách 20 epoch được chốt sau pilot trên RTX 2060 để bảo đảm cùng ngân sách epoch cho cả hai mô hình và ba mức dữ liệu. Pilot kiểm chứng một tổ hợp LR `0.001`, weight decay `0.05` cho mỗi mô hình, sau đó kiểm tra lại ở 10%. Kết quả phản ánh recipe và ngân sách này. Thay đổi epoch hoặc recipe cần protocol mới và chạy lại các ô đối chứng liên quan.
 

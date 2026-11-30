@@ -67,15 +67,18 @@ def load_model(run_dir, model_name, device):
     ckpt = torch.load(run_dir / "best.pt", map_location="cpu", weights_only=True)
     model = (ResNet18() if model_name == "resnet18" else ViT(use_pos=ckpt["metadata"]["config"].get("use_pos", True)))
     model.load_state_dict(ckpt["model"])
-    return model.to(device).eval(), ckpt["metadata"]
+    return model.to(device, memory_format=torch.channels_last).eval(), ckpt["metadata"]
 
 
 @torch.inference_mode()
-def predict_dataset(model, dataset, indices, device, batch_size=256):
-    loader = DataLoader(Subset(dataset, indices), batch_size=batch_size)
+def predict_dataset(model, dataset, indices, device, batch_size=512):
+    loader = DataLoader(Subset(dataset, indices), batch_size=batch_size, pin_memory=device.type == "cuda")
+    amp = device.type == "cuda"
     preds, confs, labels = [], [], []
     for images, targets in loader:
-        logits = model(images.to(device))
+        images = images.to(device, non_blocking=True, memory_format=torch.channels_last)
+        with torch.autocast(device.type, dtype=torch.float16, enabled=amp):
+            logits = model(images)
         probs = logits.float().softmax(dim=-1).cpu()
         conf, pred = probs.max(dim=-1)
         preds.append(pred.numpy())
@@ -173,9 +176,10 @@ def save_gradcam_figure(selected, raw_dataset, gradcam_maps, out_path):
     print(out_path)
 
 
-def save_confusion_figure(cm_cnn, cm_vit, classes, out_path):
+def save_confusion_figure(cm_cnn, cm_vit, classes, out_path, fraction=1.0, seed=0):
     fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.4), layout="constrained")
-    for ax, cm, title in zip(axes, (cm_cnn, cm_vit), ("ResNet-18 (100%, seed 0)", "ViT (100%, seed 0)")):
+    titles = (f"ResNet-18 ({fraction:.0%}, seed {seed})", f"ViT ({fraction:.0%}, seed {seed})")
+    for ax, cm, title in zip(axes, (cm_cnn, cm_vit), titles):
         norm = cm / cm.sum(axis=1, keepdims=True) * 100.0
         im = ax.imshow(norm, cmap="Blues", vmin=0, vmax=100)
         ax.set_title(title, fontsize=10)
@@ -205,9 +209,9 @@ def main():
     parser.add_argument("--per-group", type=int, default=2)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--out-samples", type=Path, default=Path("results/error_samples_val.json"))
-    parser.add_argument("--out-class-errors", type=Path, default=Path("results/val_class_errors.csv"))
-    parser.add_argument("--out-gradcam", type=Path, default=Path("runs/gradcam_4groups_val.pdf"))
-    parser.add_argument("--out-cm", type=Path, default=Path("runs/confusion_matrix_val.pdf"))
+    parser.add_argument("--out-class-errors", type=Path)
+    parser.add_argument("--out-gradcam", type=Path, default=Path("report/figures/gradcam_4groups_val.pdf"))
+    parser.add_argument("--out-cm", type=Path, default=Path("report/figures/confusion_matrix_val.pdf"))
     args = parser.parse_args()
 
     device = torch.device(args.device)
@@ -230,38 +234,40 @@ def main():
     vit_p_all, _, _ = predict_dataset(vit_model, dataset, val_all, device)
     cm_cnn = confusion_matrix_np(y_all, cnn_p_all)
     cm_vit = confusion_matrix_np(y_all, vit_p_all)
-    save_confusion_figure(cm_cnn, cm_vit, dataset.classes, args.out_cm)
+    save_confusion_figure(cm_cnn, cm_vit, dataset.classes, args.out_cm, args.fraction, args.seed)
 
-    extra_10 = {}
-    if ("E0", "resnet18", 0.1, args.seed) in runs and ("E0", "vit", 0.1, args.seed) in runs:
-        cnn10, _ = load_model(args.runs_dir / runs[("E0", "resnet18", 0.1, args.seed)]["run_id"], "resnet18", device)
-        vit10, _ = load_model(args.runs_dir / runs[("E0", "vit", 0.1, args.seed)]["run_id"], "vit", device)
-        p_c10, _, _ = predict_dataset(cnn10, dataset, val_all, device)
-        p_v10, _, _ = predict_dataset(vit10, dataset, val_all, device)
-        extra_10["cnn"] = confusion_matrix_np(y_all, p_c10)
-        extra_10["vit"] = confusion_matrix_np(y_all, p_v10)
+    out_class_errors = args.out_class_errors or (Path("results/val_class_errors.csv") if args.fraction == 1.0 else None)
+    if out_class_errors is not None:
+        extra_10 = {}
+        if ("E0", "resnet18", 0.1, args.seed) in runs and ("E0", "vit", 0.1, args.seed) in runs:
+            cnn10, _ = load_model(args.runs_dir / runs[("E0", "resnet18", 0.1, args.seed)]["run_id"], "resnet18", device)
+            vit10, _ = load_model(args.runs_dir / runs[("E0", "vit", 0.1, args.seed)]["run_id"], "vit", device)
+            p_c10, _, _ = predict_dataset(cnn10, dataset, val_all, device)
+            p_v10, _, _ = predict_dataset(vit10, dataset, val_all, device)
+            extra_10["cnn"] = confusion_matrix_np(y_all, p_c10)
+            extra_10["vit"] = confusion_matrix_np(y_all, p_v10)
 
-    args.out_class_errors.parent.mkdir(parents=True, exist_ok=True)
-    with args.out_class_errors.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow((
-            "class_id", "class_name", "samples",
-            "cnn_100_acc", "vit_100_acc", "gap_100_cnn_minus_vit",
-            "cnn_100_top_confused", "vit_100_top_confused",
-            "cnn_10_acc", "vit_10_acc",
-        ))
-        for c in range(10):
-            total = int(cm_cnn[c].sum())
-            cnn_acc = round(100.0 * cm_cnn[c, c] / total, 2)
-            vit_acc = round(100.0 * cm_vit[c, c] / total, 2)
-            row_cnn = cm_cnn[c].copy(); row_cnn[c] = -1
-            row_vit = cm_vit[c].copy(); row_vit[c] = -1
-            top_c = f"{dataset.classes[int(row_cnn.argmax())]} ({int(row_cnn.max())})"
-            top_v = f"{dataset.classes[int(row_vit.argmax())]} ({int(row_vit.max())})"
-            c10 = round(100.0 * extra_10["cnn"][c, c] / total, 2) if extra_10 else ""
-            v10 = round(100.0 * extra_10["vit"][c, c] / total, 2) if extra_10 else ""
-            writer.writerow((c, dataset.classes[c], total, cnn_acc, vit_acc, round(cnn_acc - vit_acc, 2), top_c, top_v, c10, v10))
-    print(args.out_class_errors)
+        out_class_errors.parent.mkdir(parents=True, exist_ok=True)
+        with out_class_errors.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream, lineterminator="\n")
+            writer.writerow((
+                "class_id", "class_name", "samples",
+                "cnn_100_acc", "vit_100_acc", "gap_100_cnn_minus_vit",
+                "cnn_100_top_confused", "vit_100_top_confused",
+                "cnn_10_acc", "vit_10_acc",
+            ))
+            for c in range(10):
+                total = int(cm_cnn[c].sum())
+                cnn_acc = round(100.0 * cm_cnn[c, c] / total, 2)
+                vit_acc = round(100.0 * cm_vit[c, c] / total, 2)
+                row_cnn = cm_cnn[c].copy(); row_cnn[c] = -1
+                row_vit = cm_vit[c].copy(); row_vit[c] = -1
+                top_c = f"{dataset.classes[int(row_cnn.argmax())]} ({int(row_cnn.max())})"
+                top_v = f"{dataset.classes[int(row_vit.argmax())]} ({int(row_vit.max())})"
+                c10 = round(100.0 * extra_10["cnn"][c, c] / total, 2) if extra_10 else ""
+                v10 = round(100.0 * extra_10["vit"][c, c] / total, 2) if extra_10 else ""
+                writer.writerow((c, dataset.classes[c], total, cnn_acc, vit_acc, round(cnn_acc - vit_acc, 2), top_c, top_v, c10, v10))
+        print(out_class_errors)
 
     val500 = splits["validation"].reshape(10, 500)[:, :50].ravel()
     cnn_p500, cnn_c500, y500 = predict_dataset(cnn_model, dataset, val500, device)

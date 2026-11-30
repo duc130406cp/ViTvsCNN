@@ -6,7 +6,7 @@ Nhóm đánh giá trên bộ dữ liệu CIFAR-10 \citep{krizhevsky2009learning}
 
 Cả ViT (2.693.578 tham số) và ResNet-18 điều chỉnh cho CIFAR (2.797.610 tham số, lệch 3,86\%) đều huấn luyện từ đầu (không pretrained), dùng chung chuẩn hóa từng kênh ($\mu=0{,}5, \sigma=0{,}5$) và augmentation cơ sở \texttt{RandomCrop(32, padding=4)} kèm \texttt{RandomHorizontalFlip($p=0{,}5$)}; tập validation và test không dùng augmentation ngẫu nhiên. Giao thức \texttt{v1} khóa cố định 20 epoch, batch size 128 (\texttt{drop\_last=True}, tương ứng 35, 175 và 351 bước/epoch ở 10\%, 50\%, 100\%), optimizer AdamW (peak $\text{lr}=10^{-3}$, $\text{weight\_decay}=0{,}05$, loại trừ weight decay cho tham số 1D và các token học được), warmup tuyến tính 5\% tổng bước rồi cosine decay về 0, và AMP FP16. Checkpoint tốt nhất (\texttt{best.pt}) được chọn theo Top-1 validation accuracy cao nhất (phân định hòa theo validation loss thấp hơn, rồi epoch sớm hơn).
 
-\textbf{Phần cứng và chi phí.} Các lượt pilot, E0 seed 0 và E2 chạy trên NVIDIA GeForce RTX 2060 (6\,GB); các lượt T4 (E0 seed 1--2, E1, E3) chạy trên NVIDIA GeForce RTX 4060 (8\,GB). Kiểm tra chéo 6 checkpoint E0 seed 0 giữa hai GPU cho độ lệch validation tối đa 0,02 điểm phần trăm. Trên RTX 2060, thời gian trung bình mỗi epoch ở mức 10\%/50\%/100\% là 2,12s / 7,86s / 15,68s cho ViT và 4,57s / 20,25s / 40,97s cho ResNet-18.
+\textbf{Phần cứng và chi phí.} Các lượt pilot, E0 seed 0 và E2 chạy trên NVIDIA GeForce RTX 2060 (6\,GB); các lượt T4 (E0 seed 1--2, E1, E3) chạy trên NVIDIA GeForce RTX 4060 (8\,GB). Kiểm tra chéo 6 checkpoint E0 seed 0 giữa hai GPU cho độ lệch validation tối đa 0,02 điểm phần trăm. Trên RTX 2060, thời gian trung bình mỗi epoch của E0 ở mức 10\%/50\%/100\% là 2,12s / 7,86s / 15,68s cho ViT và 4,57s / 20,25s / 40,97s cho ResNet-18; bốn lượt E2 tốn tổng cộng 20,9 phút (ViT: 2,24s và 16,51s/epoch; ResNet-18: 4,57s và 39,32s/epoch ở 10\% và 100\%).
 
 \subsection{Kết quả trục chính E0 (Data Scaling)}
 Bảng~\ref{tab:e0_val} tổng hợp Top-1 validation accuracy (mean $\pm$ sample std qua 3 seed $\{0,1,2\}$) và độ sụt giảm $\Delta_{100\to 10}$ khi giảm lượng dữ liệu huấn luyện. Hình~\ref{fig:e0_curves} minh họa đường cong hội tụ trung bình kèm dải $\pm 1\sigma$ qua 3 seed.
@@ -31,64 +31,66 @@ CNN $-$ ViT & +18,02 & +20,83 & +14,74 & +3,27 \\
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{e0_curves_3seeds.pdf}
+\includegraphics[width=0.95\textwidth]{figures/e0_curves_3seeds.pdf}
 \caption{Đường cong hội tụ E0 (trung bình và dải $\pm 1\sigma$ qua 3 seed) của ViT và ResNet-18 ở ba mức dữ liệu 10\%, 50\% và 100\%.}
 \label{fig:e0_curves}
 \end{figure*}
 
-Trên cả ba mức dữ liệu, ResNet-18 vượt ViT từ +14,74 đến +20,83 điểm phần trăm, với biến động giữa các seed nhỏ ($\sigma \le 1{,}01$). Khi giảm từ 100\% xuống 10\% dữ liệu, ViT sụt giảm mạnh hơn ResNet-18 (+3,27 điểm phần trăm: 27,05 so với 23,78). Tuy nhiên, quan sát Hình~\ref{fig:e0_curves} cho thấy ở epoch 20 của mức 100\%, ViT mới đạt 77,91\% train accuracy và 75,18\% val accuracy (seed 0, \texttt{best\_epoch=20}), tức vẫn chưa bão hòa hoàn toàn; đồng thời giữ cố định 20 epoch làm số bước cập nhật giảm từ 7.020 (100\%) xuống 700 (10\%). Do đó, mức sụt giảm phản ánh tác động đồng thời của lượng dữ liệu ít và ngân sách tối ưu hóa ngắn, chứ chưa thể quy hoàn toàn cho riêng inductive bias kiến trúc.
+Trên cả ba mức dữ liệu, ResNet-18 vượt ViT từ +14,74 đến +20,83 điểm phần trăm, với độ lệch chuẩn giữa các seed nhỏ ($\sigma \le 1{,}01$). Khi giảm từ 100\% xuống 10\% dữ liệu, ViT có xu hướng sụt giảm lớn hơn ResNet-18 khoảng 3,27 điểm phần trăm (27,05 so với 23,78). Tuy nhiên, Hình~\ref{fig:e0_curves} cho thấy ở cuối 20 epoch tại mức 100\%, đường cong validation của ViT vẫn đang tiếp tục tăng và chưa bão hòa hoàn toàn; đồng thời giữ cố định 20 epoch làm tổng số bước cập nhật giảm từ 7.020 (100\%) xuống 700 (10\%). Do đó, mức sụt giảm quan sát được phản ánh tác động đồng thời của lượng dữ liệu ít và ngân sách tối ưu hóa ngắn, chưa tách riêng hoàn toàn yếu tố inductive bias của kiến trúc.
 
 \subsection{Kết quả Ablation Mixup (E2)}
-Thí nghiệm E2 (thăm dò trên seed 0) bổ sung Mixup ($\alpha=0{,}2$, áp dụng với xác suất $p=1{,}0$ trên mọi batch train theo phân phối $\lambda \sim \text{Beta}(0{,}2, 0{,}2)$, không Mixup khi đánh giá) cho cả hai kiến trúc ở 10\% và 100\% dữ liệu, giữ nguyên mọi siêu tham số khác của E0. Kết quả được trình bày ở Bảng~\ref{tab:e2_val} và Hình~\ref{fig:e2_curves}.
+Thí nghiệm E2 (thăm dò trên seed 0) bổ sung Mixup ($\alpha=0{,}2$, áp dụng trên mọi batch train với $\lambda \sim \text{Beta}(0{,}2, 0{,}2)$, không Mixup khi đánh giá) cho cả hai kiến trúc ở 10\% và 100\% dữ liệu, giữ nguyên mọi siêu tham số khác của E0. Kết quả được trình bày ở Bảng~\ref{tab:e2_val} và Hình~\ref{fig:e2_curves}.
 
 \begin{table}[t]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccc}
+\begin{tabular}{lccccc}
 \toprule
-\textbf{Mô hình} & \textbf{Mức} & \textbf{E0 (\%)} & \textbf{E2 Mixup (\%)} & $\Delta$ (đpt) \\
+\textbf{Mô hình} & \textbf{Mức} & \textbf{E0 (\%)} & \textbf{E2 (\%)} & $\Delta$ (đpt) & \textbf{Val loss E2} \\
 \midrule
-ResNet-18 & 10\%  & 67,46 & 66,96 & $-$0,50 \\
-ResNet-18 & 100\% & 89,86 & 90,04 & +0,18 \\
-ViT       & 10\%  & 48,38 & 46,46 & $-$1,92 \\
-ViT       & 100\% & 75,18 & 72,80 & $-$2,38 \\
+ResNet-18 & 10\%  & 67,46 & 66,96 & $-$0,50 & 0,9577 \\
+ResNet-18 & 100\% & 89,86 & 90,04 & +0,18   & 0,3339 \\
+ViT       & 10\%  & 48,38 & 46,46 & $-$1,92 & 1,4760 \\
+ViT       & 100\% & 75,18 & 72,80 & $-$2,38 & 0,7938 \\
 \bottomrule
 \end{tabular}
-\caption{Ảnh hưởng của Mixup ($\alpha=0{,}2$, seed 0, validation accuracy \%) so với E0 cùng seed.}
+\caption{Ảnh hưởng của Mixup ($\alpha=0{,}2$, seed 0, validation accuracy \% và validation loss) so với E0 cùng seed.}
 \label{tab:e2_val}
 \end{table}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{e2_vs_e0_curves.pdf}
+\includegraphics[width=\columnwidth]{figures/e2_vs_e0_curves.pdf}
 \caption{So sánh đường cong validation accuracy giữa E2 (Mixup $\alpha=0{,}2$) và E0 (baseline) trên seed 0.}
 \label{fig:e2_curves}
 \end{figure}
 
-Dưới ngân sách 20 epoch, Mixup \emph{không} thu hẹp khoảng cách CNN $-$ ViT mà ngược lại làm khoảng cách mở rộng thêm +1,42 điểm phần trăm ở 10\% (từ 19,08 lên 20,50) và +2,56 điểm phần trăm ở 100\% (từ 14,68 lên 17,24). Nguyên nhân nhất quán với đường cong huấn luyện: ResNet-18 hội tụ nhanh (ở 100\% E0 đã đạt 94,77\% train accuracy nên có chênh lệch train--val rõ rệt và hưởng lợi nhẹ +0,18 đpt từ regularization của Mixup), trong khi ViT dưới 20 epoch đang ở trạng thái chưa tối ưu hết (underfitting), nên việc trộn ảnh và nhãn mềm làm tốc độ hội tụ chậm hơn (train accuracy cuối ở 100\% giảm từ 77,91\% xuống 66,19\%) và kéo validation accuracy giảm $-$1,92 đến $-$2,38 điểm phần trăm. Vì E2 chạy trên 1 seed, nhận xét này được ghi nhận ở mức thăm dò.
+Dưới ngân sách 20 epoch, Mixup không thu hẹp khoảng cách CNN $-$ ViT. Với ResNet-18, chênh lệch E2 so với E0 ($-$0,50 đpt ở 10\% và +0,18 đpt ở 100\%) nhỏ hơn độ lệch chuẩn giữa các seed của E0 ($\sigma=1{,}01$ và $0{,}20$), nên không có khác biệt đáng kể. Ngược lại, ở ViT, đường cong validation accuracy của E2 nằm thấp hơn E0 xuyên suốt quá trình huấn luyện (Hình~\ref{fig:e2_curves}), khiến kết quả cuối giảm $-$1,92 đpt ở 10\% và $-$2,38 đpt ở 100\% (validation loss ở 100\% tăng từ 0,7108 ở E0 lên 0,7938 ở E2). Điều này phù hợp với giả thuyết rằng khi ngân sách chỉ 20 epoch và ViT chưa hội tụ hết, regularization từ Mixup làm chậm tiến độ tối ưu hóa trên tập validation thay vì giảm overfitting. Do E2 chỉ chạy 1 seed, nhận xét này mang tính thăm dò.
 
 \subsection{Phân tích lỗi theo lớp và Grad-CAM (ResNet-18)}
-Trên toàn bộ 5.000 ảnh validation (checkpoint 100\%, seed 0), ma trận nhầm lẫn (Hình~\ref{fig:cm_val}) cho thấy hai mô hình có xu hướng lỗi tương đồng theo nhóm ngữ nghĩa nhưng chênh lệch biên độ rất rõ:
+Trên toàn bộ 5.000 ảnh validation (checkpoint 100\%, seed 0, đánh giá bằng AMP FP16 trên GPU khớp tuyệt đối với bảng chính), ma trận nhầm lẫn (Hình~\ref{fig:cm_val}) cho thấy hai mô hình có xu hướng lỗi tương đồng theo nhóm ngữ nghĩa nhưng chênh lệch biên độ rất rõ:
 \begin{itemize}
-    \item \textbf{Nhóm động vật (chênh lệch lớn nhất):} \texttt{cat} là lớp khó nhất ở cả hai mô hình (ResNet-18: 78,6\%, ViT: 55,4\%, lệch +23,2 đpt), chủ yếu nhầm sang \texttt{dog} (47 mẫu ở CNN và 104 mẫu ở ViT). Các lớp \texttt{bird} (+18,2 đpt), \texttt{deer} (+18,2 đpt) và \texttt{dog} (+17,0 đpt) đều có khoảng cách lớn. Ở mức 10\%, độ chính xác lớp \texttt{cat} của ViT tụt xuống chỉ còn 23,6\% (so với 45,4\% của ResNet-18).
+    \item \textbf{Nhóm động vật (chênh lệch lớn nhất):} \texttt{cat} là lớp khó nhất ở cả hai mô hình (ResNet-18: 78,6\%, ViT: 55,4\%, lệch +23,2 đpt), chủ yếu nhầm sang \texttt{dog} (47 mẫu ở CNN và 104 mẫu ở ViT). Các lớp \texttt{deer} (+18,2 đpt), \texttt{bird} (+18,0 đpt) và \texttt{dog} (+16,8 đpt) đều có khoảng cách lớn. Ở mức 10\%, độ chính xác lớp \texttt{cat} của ViT giảm xuống còn 23,6\% (so với 45,4\% của ResNet-18).
     \item \textbf{Nhóm phương tiện (chênh lệch nhỏ nhất):} \texttt{ship} (95,8\% so với 88,0\%, lệch +7,8 đpt), \texttt{automobile} (+9,8 đpt) và \texttt{truck} (+10,2 đpt) đạt kết quả cao nhất ở cả hai kiến trúc nhờ hình khối lớn và bối cảnh tương đối đồng nhất.
 \end{itemize}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{confusion_matrix_val.pdf}
+\includegraphics[width=0.92\textwidth]{figures/confusion_matrix_val.pdf}
 \caption{Ma trận nhầm lẫn chuẩn hóa theo hàng (\%) trên 5.000 ảnh validation của ResNet-18 và ViT (100\%, seed 0).}
 \label{fig:cm_val}
 \end{figure*}
 
-Trên tập con 500 ảnh validation cân bằng lớp (50 ảnh/lớp, dùng chung chỉ số với phân tích Attention của ViT), phân bố bốn nhóm đúng/sai gồm: \emph{cả hai đúng} 356 mẫu (71,2\%), \emph{chỉ CNN đúng} 93 mẫu (18,6\%), \emph{chỉ ViT đúng} 16 mẫu (3,2\%) và \emph{cả hai sai} 35 mẫu (7,0\%). Hình~\ref{fig:gradcam} trình bày Grad-CAM trích từ stage tích chập cuối của ResNet-18 (bản đồ đặc trưng gốc $4\times4$, nội suy lên $32\times32$ chỉ để hiển thị) trên 8 mẫu tiêu biểu (2 mẫu/nhóm) được lưu cố định tại \texttt{results/error\_samples\_val.json} để đối chiếu trực tiếp với Attention Rollout của ViT.
+Trên tập con 500 ảnh validation cân bằng lớp (50 ảnh/lớp, dùng chung chỉ số với phân tích Attention của ViT), phân bố bốn nhóm đúng/sai thay đổi mạnh theo lượng dữ liệu: ở 100\% gồm \emph{cả hai đúng} 356 mẫu (71,2\%), \emph{chỉ CNN đúng} 93 mẫu (18,6\%), \emph{chỉ ViT đúng} 16 mẫu (3,2\%) và \emph{cả hai sai} 35 mẫu (7,0\%); khi giảm xuống 10\%, tỷ lệ \emph{cả hai đúng} giảm còn 189 mẫu (37,8\%), trong khi \emph{chỉ CNN đúng} tăng lên 155 mẫu (31,0\%), \emph{chỉ ViT đúng} là 45 mẫu (9,0\%) và \emph{cả hai sai} tăng lên 111 mẫu (22,2\%).
+
+Để minh họa nhất quán và tái lập được, nhóm chọn tất định 2 mẫu mỗi nhóm theo tiêu chí độ tin cậy dự đoán cao nhất và ưu tiên khác lớp từ tập 500 ảnh trên, lưu cố định tại \texttt{results/error\_samples\_val.json} (100\%) và \texttt{results/error\_samples\_val\_10.json} (10\%) để đối chiếu trực tiếp với Attention Rollout của ViT. Hình~\ref{fig:gradcam} trình bày Grad-CAM trích từ stage tích chập cuối của ResNet-18 (bản đồ gốc $4\times4$, nội suy lên $32\times32$ chỉ để hiển thị) ở mức 100\%.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.96\textwidth]{gradcam_4groups_val.pdf}
-\caption{Trực quan hóa Grad-CAM của ResNet-18 (100\%, seed 0) trên 4 nhóm mẫu đại diện (trích từ 500 ảnh validation cân bằng lớp) kèm nhãn thật, dự đoán và độ tin cậy của cả hai mô hình.}
+\includegraphics[width=0.96\textwidth]{figures/gradcam_4groups_val.pdf}
+\caption{Grad-CAM của ResNet-18 (100\%, seed 0) trên 8 mẫu chọn tất định theo độ tin cậy cao nhất từ 4 nhóm đúng/sai (500 ảnh validation cân bằng lớp), kèm nhãn thật, dự đoán và độ tin cậy của hai mô hình.}
 \label{fig:gradcam}
 \end{figure*}
 
-Quan sát định tính cho thấy ở nhóm \emph{cả hai đúng} và \emph{chỉ CNN đúng} (như \texttt{deer \#44473}, \texttt{automobile \#39437}), Grad-CAM của ResNet-18 tập trung tương đối chặt vào vùng thân đối tượng cục bộ. Ngược lại, ở nhóm \emph{chỉ ViT đúng} (như thuyền kayak \texttt{ship \#27866}), ResNet-18 kích hoạt mạnh quanh hình dáng người chèo và mái chèo nên dự đoán nhầm sang \texttt{airplane} (0,997), trong khi ViT dự đoán đúng \texttt{ship} (0,960). Ở nhóm \emph{cả hai sai} (\texttt{cat \#21697} bị nhầm \texttt{bird}, \texttt{horse \#43894} bị nhầm \texttt{dog}), độ phân giải thấp $32\times32$ và góc chụp cận cảnh làm cả hai kiến trúc cùng nhầm lẫn với độ tin cậy cao ($>0{,}90$). Lưu ý rằng Grad-CAM chỉ phản ánh mức nhạy gradient của đặc trưng tầng cuối và không thay thế cho bằng chứng nhân quả về cơ chế học biểu diễn.
+Do bản đồ đặc trưng tầng cuối chỉ có kích thước $4\times4$, Grad-CAM chỉ phản ánh vùng kích hoạt thô ở mức phần ảnh chứ không phân giải chi tiết bộ phận nhỏ. Quan sát định tính cho thấy ở các mẫu \emph{cả hai đúng} và \emph{chỉ CNN đúng} (như \texttt{deer \#44473}, \texttt{automobile \#39437}), vùng kích hoạt tập trung quanh trung tâm thân đối tượng; ở các mẫu \emph{chỉ ViT đúng} (như \texttt{ship \#27866}, \texttt{deer \#43694}) và \emph{cả hai sai} (\texttt{cat \#21697}, \texttt{horse \#43894}), ảnh mờ ở độ phân giải $32\times32$ hoặc góc chụp cận cảnh dẫn đến dự đoán sai với độ tin cậy cao. Grad-CAM chỉ mang tính minh họa mức nhạy gradient cục bộ và không phải bằng chứng nhân quả về cơ chế học biểu diễn.
