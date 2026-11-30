@@ -242,6 +242,15 @@ class ProtocolTests(unittest.TestCase):
         cm = confusion_matrix_np(np.array([0, 0, 1, 2]), np.array([0, 1, 1, 2]), num_classes=3)
         np.testing.assert_array_equal(cm, np.array([[1, 1, 0], [0, 1, 0], [0, 0, 1]]))
 
+    def test_attention_self_mass_and_uniform_distance(self):
+        from scripts.analyze_attention import self_attention_mass, uniform_attention_distance
+
+        eye = [torch.eye(65).expand(2, 4, 65, 65)] * 6
+        torch.testing.assert_close(self_attention_mass(eye), torch.ones(2, 6, 4))
+        uniform = [torch.full((2, 4, 65, 65), 1.0 / 65.0)] * 6
+        torch.testing.assert_close(self_attention_mass(uniform), torch.full((2, 6, 4), 1.0 / 64.0))
+        self.assertTrue(0.30 < uniform_attention_distance(8) < 0.40)
+
 
 if __name__ == "__main__":
     unittest.main()

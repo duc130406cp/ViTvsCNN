@@ -1,0 +1,5 @@
+model,fraction,seed,mixup_alpha,test_accuracy_mixup,test_loss_mixup,test_accuracy_e0,difference,run_id
+resnet18,0.1,0,0.2,66.82,0.9561,67.22,-0.4,resnet18_f010_s0_E2_v1_00cc201b8723
+resnet18,1.0,0,0.2,89.7,0.3434,89.25,0.45,resnet18_f100_s0_E2_v1_e3740f428b0e
+vit,0.1,0,0.2,46.5,1.4924,47.62,-1.12,vit_f010_s0_E2_v1_8926a7b2cded
+vit,1.0,0,0.2,71.81,0.8124,75.46,-3.65,vit_f100_s0_E2_v1_4d30f89658c1

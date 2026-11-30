@@ -1,6 +1,6 @@
 # ViTvsCNN
 
-So sánh ViT nhỏ và ResNet-18 trên CIFAR-10 ở ba mức dữ liệu huấn luyện. T1–T3 có bốn pilot và sáu run seed 0. T4 bổ sung 17 run (E0 seed 1–2, E1, E3) và 4 run E2 Mixup ($\alpha=0{,}2$). Mỗi run 20 epoch. Đánh giá tập test cuối và ghép báo cáo hoàn thiện thực hiện ở T5–T6.
+So sánh ViT nhỏ và ResNet-18 trên CIFAR-10 ở ba mức dữ liệu huấn luyện. T1–T3 có bốn pilot và sáu run seed 0. T4 bổ sung 17 run (E0 seed 1–2, E1, E3) và 4 run E2 Mixup ($\alpha=0{,}2$). Mỗi run 20 epoch. Toàn bộ đánh giá tập test cuối (27 run), phân tích Attention/Grad-CAM, đo FLOPs/VRAM và demo suy luận ngoại tuyến đã hoàn thành.
 
 ## Chuẩn bị
 
@@ -39,7 +39,7 @@ python -m scripts.artifacts fetch --manifest results/artifacts_t4.json
 python -m scripts.make_t4_tables
 ```
 
-`make_t4_tables` ghi [E0 theo seed](results/e0_runs.csv), [E0 mean ± std](results/e0_summary.csv), [E1](results/e1_validation.csv) và [E3](results/e3_validation.csv) vào `results/`. Đây là kết quả validation. Test chưa được đánh giá.
+`make_t4_tables` ghi [E0 theo seed](results/e0_runs.csv), [E0 mean ± std](results/e0_summary.csv), [E1](results/e1_validation.csv) và [E3](results/e3_validation.csv) vào `results/`. Đây là kết quả validation; kết quả đánh giá tập test cuối cho đủ 27 run nằm tại `results/test_*.csv`.
 
 E0/E1 dùng nguyên bốn tệp huấn luyện của T1–T3, xác nhận bằng `training_source_id` trong [manifest t4](results/artifacts_t4.json). E3 có `distillation_source_id` riêng, tính thêm từ `src/deit.py` và `src/distill.py`. Seed 0 chạy trên RTX 2060, các run T4 chạy trên RTX 4060. Đánh giá lại sáu checkpoint seed 0 trên RTX 4060 lệch tối đa 0,02 điểm phần trăm validation.
 
@@ -83,9 +83,12 @@ python -m scripts.make_e2_table
 python -m scripts.plot_curves
 python -m src.gradcam --device cuda --fraction 1.0
 python -m src.gradcam --device cuda --fraction 0.1 --out-samples results/error_samples_val_10.json --out-gradcam report/figures/gradcam_4groups_val_10.pdf --out-cm report/figures/confusion_matrix_val_10.pdf
+python -m scripts.analyze_attention --device cuda
+python -m scripts.run_test_eval --device cuda
+python -m scripts.demo_inference --device cpu --index 0
 ```
 
-`src.distill` tìm teacher ResNet-18 E0 10% cùng seed trong `runs/`. `scripts.run_t4` chạy lần lượt 17 run T4 và `scripts.run_e2` chạy 4 run E2 Mixup; cả hai đều tiếp tục từ `last.pt` nếu bị ngắt. `scripts.make_e2_table` xuất [E2](results/e2_validation.csv), `scripts.plot_curves` vẽ đường cong E0 (3 seed) và E2 so với E0 vào `report/figures/`, còn `src.gradcam` xuất ma trận nhầm lẫn, [bảng lỗi theo lớp](results/val_class_errors.csv), [manifest 4 nhóm mẫu 100%](results/error_samples_val.json) / [10%](results/error_samples_val_10.json) và hình Grad-CAM vào `report/figures/`.
+`src.distill` tìm teacher ResNet-18 E0 10% cùng seed trong `runs/`. `scripts.run_t4` chạy lần lượt 17 run T4 và `scripts.run_e2` chạy 4 run E2 Mixup; cả hai đều tiếp tục từ `last.pt` nếu bị ngắt. `scripts.make_e2_table` xuất [E2](results/e2_validation.csv), `scripts.plot_curves` vẽ đường cong E0 (3 seed) và E2 so với E0 vào `report/figures/`, `src.gradcam` xuất ma trận nhầm lẫn, [bảng lỗi theo lớp](results/val_class_errors.csv), [manifest 4 nhóm mẫu 100%](results/error_samples_val.json) / [10%](results/error_samples_val_10.json) và hình Grad-CAM, còn `scripts.analyze_attention` xuất [Attention Distance & Self-Attention Mass](results/attention_summary_val.csv) kèm hình đối chiếu Rollout–Grad-CAM trên đúng 4 nhóm mẫu. `scripts.run_test_eval` đánh giá một lần toàn bộ 27 run đã khóa trên tập test CIFAR-10 và ghi các bảng `results/test_*.csv` cùng hình `report/figures/e0_test_scaling.pdf`. `scripts.demo_inference` chạy suy luận ngoại tuyến (CPU/GPU) trên một ảnh mẫu, in Top-3 xác suất và xuất hình Grad-CAM/Rollout phục vụ bảo vệ.
 
 Ngân sách 20 epoch được chốt sau pilot trên RTX 2060 để bảo đảm cùng ngân sách epoch cho cả hai mô hình và ba mức dữ liệu. Pilot kiểm chứng một tổ hợp LR `0.001`, weight decay `0.05` cho mỗi mô hình, sau đó kiểm tra lại ở 10%. Kết quả phản ánh recipe và ngân sách này. Thay đổi epoch hoặc recipe cần protocol mới và chạy lại các ô đối chứng liên quan.
 

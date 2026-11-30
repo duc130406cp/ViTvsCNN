@@ -1,0 +1,4 @@
+seed,test_accuracy,test_cls_accuracy,test_dist_accuracy,test_loss,teacher_test_accuracy,vit_e0_test_accuracy,difference_vs_vit,run_id
+0,47.96,47.83,48.17,1.4414,67.22,47.62,0.34,vit_deit_f010_s0_E3_v1_145dfb3079c2
+1,47.66,47.55,47.5,1.4546,64.85,46.49,1.17,vit_deit_f010_s1_E3_v1_1829cd96283b
+2,47.8,48.06,47.72,1.4486,64.19,47.89,-0.09,vit_deit_f010_s2_E3_v1_033387f0ad41
