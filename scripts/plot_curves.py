@@ -37,9 +37,11 @@ def plot_e0_3seeds(runs, out_path, seeds=(0, 1, 2)):
     axes[0].set_ylabel("Accuracy (%)")
     axes[-1].legend(frameon=False, loc="lower right", fontsize=7.5)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path.with_suffix(".png"), dpi=300)
     plt.close(fig)
     print(out_path)
+    print(out_path.with_suffix(".png"))
 
 
 def plot_e2_vs_e0(runs, out_path, seed=0):
@@ -61,9 +63,11 @@ def plot_e2_vs_e0(runs, out_path, seed=0):
     axes[0].set_ylabel("Validation Accuracy (%)")
     axes[-1].legend(frameon=False, loc="lower right", fontsize=7.5)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path.with_suffix(".png"), dpi=300)
     plt.close(fig)
     print(out_path)
+    print(out_path.with_suffix(".png"))
 
 
 def main():

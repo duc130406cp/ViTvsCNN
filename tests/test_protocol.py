@@ -251,6 +251,55 @@ class ProtocolTests(unittest.TestCase):
         torch.testing.assert_close(self_attention_mass(uniform), torch.full((2, 6, 4), 1.0 / 64.0))
         self.assertTrue(0.30 < uniform_attention_distance(8) < 0.40)
 
+    def test_write_test_tables_and_pack_t5_validation(self):
+        import csv
+        from scripts.artifacts import pack_t5
+        from scripts.run_test_eval import write_test_tables
+
+        runs, test_results = {}, {}
+        for model, base in (("resnet18", 0.65), ("vit", 0.45)):
+            for frac, boost in ((0.1, 0.0), (0.5, 0.2), (1.0, 0.3)):
+                for s in (0, 1, 2):
+                    key = ("E0", model, frac, s)
+                    runs[key] = {
+                        "run_id": f"{model}_{frac}_{s}", "best_epoch": 19,
+                        "best_val_accuracy": base + boost, "environment": {"hardware": "GPU"},
+                    }
+                    test_results[key] = {"run_id": f"{model}_{frac}_{s}", "accuracy": base + boost - 0.01 + 0.005 * s, "loss": 0.5}
+        for frac in (0.1, 1.0):
+            runs[("E1", "vit", frac, 0)] = {"run_id": f"e1_{frac}", "best_epoch": 18, "best_val_accuracy": 0.4, "environment": {"hardware": "GPU"}}
+            test_results[("E1", "vit", frac, 0)] = {"run_id": f"e1_{frac}", "accuracy": 0.4 + 0.2 * frac, "loss": 0.9}
+        for model in ("resnet18", "vit"):
+            for frac in (0.1, 1.0):
+                runs[("E2", model, frac, 0)] = {"run_id": f"e2_{model}_{frac}", "best_epoch": 20, "best_val_accuracy": 0.5, "environment": {"hardware": "GPU"}}
+                test_results[("E2", model, frac, 0)] = {"run_id": f"e2_{model}_{frac}", "accuracy": 0.5, "loss": 0.8}
+        for s in (0, 1, 2):
+            runs[("E3", "vit_deit", 0.1, s)] = {"run_id": f"e3_{s}", "best_epoch": 20, "best_val_accuracy": 0.48, "environment": {"hardware": "GPU"}}
+            test_results[("E3", "vit_deit", 0.1, s)] = {"run_id": f"e3_{s}", "accuracy": 0.47, "cls_accuracy": 0.47, "dist_accuracy": 0.46, "loss": 1.4}
+
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            e0_cells, e3_vals = write_test_tables(runs, test_results, out)
+            self.assertEqual(len(e0_cells), 6)
+            self.assertEqual(len(e3_vals), 3)
+            with (out / "test_all_runs.csv").open(encoding="utf-8") as stream:
+                all_rows = list(csv.DictReader(stream))
+            self.assertEqual(len(all_rows), 27)
+            with self.assertRaises(ValueError):
+                pack_t5(out / "t5.zip", out / "t5.json", runs_dir=out, test_log=out / "missing.txt")
+
+    def test_demo_load_input_custom_image(self):
+        from PIL import Image
+        from scripts.demo_inference import load_input
+
+        with tempfile.TemporaryDirectory() as folder:
+            img_path = Path(folder) / "sample.png"
+            Image.new("RGB", (64, 48), color=(128, 64, 255)).save(img_path)
+            pil_img, tensor, label = load_input(img_path, Path(folder), 0)
+            self.assertEqual(pil_img.size, (32, 32))
+            self.assertEqual(tuple(tensor.shape), (1, 3, 32, 32))
+            self.assertIsNone(label)
+
 
 if __name__ == "__main__":
     unittest.main()

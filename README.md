@@ -1,6 +1,6 @@
 # ViTvsCNN
 
-So sánh ViT nhỏ và ResNet-18 trên CIFAR-10 ở ba mức dữ liệu huấn luyện. T1–T3 có bốn pilot và sáu run seed 0. T4 bổ sung 17 run (E0 seed 1–2, E1, E3) và 4 run E2 Mixup ($\alpha=0{,}2$). Mỗi run 20 epoch. Toàn bộ đánh giá tập test cuối (27 run), phân tích Attention/Grad-CAM, đo FLOPs/VRAM và demo suy luận ngoại tuyến đã hoàn thành.
+So sánh ViT nhỏ và ResNet-18 trên CIFAR-10 ở ba mức dữ liệu huấn luyện. Tuần 1–3 có bốn pilot và sáu run seed 0. Tuần 4 bổ sung 17 run (E0 seed 1–2, E1, E3) và 4 run E2 Mixup (alpha=0.2). Mỗi run 20 epoch. Toàn bộ đánh giá tập test cuối (27 run), phân tích Attention/Grad-CAM, đo FLOPs/VRAM và demo suy luận ngoại tuyến đã hoàn thành.
 
 ## Chuẩn bị
 
@@ -72,7 +72,7 @@ tensorboard --logdir runs
 
 Mỗi run lưu `validation.json`, `best.pt`, `last.pt` và log TensorBoard trong `runs/`. `python -m src.eval --run-dir runs/<run_id>` dùng best checkpoint cho đợt đánh giá test cuối (hỗ trợ cả `vit`, `resnet18` ở E0/E1/E2 và `vit_deit` ở E3 với trung bình xác suất hai head).
 
-[Giao thức v1](configs/protocol_v1.json) cố định split, seed, augmentation, optimizer, checkpoint và danh sách E0–E3 với 27 lượt huấn luyện (đã hoàn thành đủ 27/27 lượt trên validation). E1 dùng cùng cấu hình ViT với `use_pos=false`. E2 thêm Mixup ($\alpha=0{,}2$, áp dụng mọi batch train, không Mixup khi eval) trong `src/mixup.py` để giữ nguyên `source_id` của bốn tệp nền. E3 dùng teacher CNN 10% cùng seed, đóng băng teacher, giữ augmentation cơ sở và loss hard distillation. Dự đoán và checkpoint của E3 dựa trên trung bình xác suất của head cls và head dist.
+[Giao thức v1](configs/protocol_v1.json) cố định split, seed, augmentation, optimizer, checkpoint và danh sách E0–E3 với 27 lượt huấn luyện (đã hoàn thành đủ 27/27 lượt trên validation và test). E1 dùng cùng cấu hình ViT với `use_pos=false`. E2 thêm Mixup (`alpha=0.2`, áp dụng mọi batch train, không Mixup khi eval) trong `src/mixup.py` để giữ nguyên `source_id` của bốn tệp nền. E3 dùng teacher CNN 10% cùng seed, đóng băng teacher, giữ augmentation cơ sở và loss hard distillation. Dự đoán và checkpoint của E3 dựa trên trung bình xác suất của head cls và head dist.
 
 ```sh
 python -m src.train --config configs/vit_e1.json --fraction 0.1 --seed 0
@@ -88,7 +88,7 @@ python -m scripts.run_test_eval --device cuda
 python -m scripts.demo_inference --device cpu --index 0
 ```
 
-`src.distill` tìm teacher ResNet-18 E0 10% cùng seed trong `runs/`. `scripts.run_t4` chạy lần lượt 17 run T4 và `scripts.run_e2` chạy 4 run E2 Mixup; cả hai đều tiếp tục từ `last.pt` nếu bị ngắt. `scripts.make_e2_table` xuất [E2](results/e2_validation.csv), `scripts.plot_curves` vẽ đường cong E0 (3 seed) và E2 so với E0 vào `report/figures/`, `src.gradcam` xuất ma trận nhầm lẫn, [bảng lỗi theo lớp](results/val_class_errors.csv), [manifest 4 nhóm mẫu 100%](results/error_samples_val.json) / [10%](results/error_samples_val_10.json) và hình Grad-CAM, còn `scripts.analyze_attention` xuất [Attention Distance & Self-Attention Mass](results/attention_summary_val.csv) kèm hình đối chiếu Rollout–Grad-CAM trên đúng 4 nhóm mẫu. `scripts.run_test_eval` đánh giá một lần toàn bộ 27 run đã khóa trên tập test CIFAR-10 và ghi các bảng `results/test_*.csv` cùng hình `report/figures/e0_test_scaling.pdf`. `scripts.demo_inference` chạy suy luận ngoại tuyến (CPU/GPU) trên một ảnh mẫu, in Top-3 xác suất và xuất hình Grad-CAM/Rollout phục vụ bảo vệ.
+`src.distill` tìm teacher ResNet-18 E0 10% cùng seed trong `runs/`. `scripts.run_t4` chạy lần lượt 17 run đợt tuần 4 và `scripts.run_e2` chạy 4 run E2 Mixup; cả hai đều tiếp tục từ `last.pt` nếu bị ngắt. `scripts.make_e2_table` xuất [E2](results/e2_validation.csv), `scripts.plot_curves` vẽ đường cong E0 (3 seed) và E2 so với E0 vào `report/figures/`, `src.gradcam` xuất ma trận nhầm lẫn, [bảng lỗi theo lớp](results/val_class_errors.csv), [manifest 4 nhóm mẫu 100%](results/error_samples_val.json) / [10%](results/error_samples_val_10.json) và hình Grad-CAM, còn `scripts.analyze_attention` xuất [Attention Distance & Self-Attention Mass](results/attention_summary_val.csv) kèm hình đối chiếu Rollout–Grad-CAM trên đúng 4 nhóm mẫu. `scripts.run_test_eval` đánh giá một lần toàn bộ 27 run đã khóa trên tập test CIFAR-10 và ghi các bảng `results/test_*.csv`, [results/test_eval_log.txt](results/test_eval_log.txt) cùng hình `report/figures/e0_test_scaling.{pdf,png}` (tất cả hình trong `report/figures/` xuất song song PDF và PNG 300 DPI). `python -m scripts.artifacts pack-t5` đóng gói 4 run E2 cùng 27 tệp `test.json` và log đánh giá test kèm manifest SHA256 `results/artifacts_t5.json`. `scripts.demo_inference` chạy suy luận ngoại tuyến (CPU/GPU) trên một ảnh mẫu, in Top-3 xác suất và xuất hình Grad-CAM/Rollout phục vụ bảo vệ.
 
 Ngân sách 20 epoch được chốt sau pilot trên RTX 2060 để bảo đảm cùng ngân sách epoch cho cả hai mô hình và ba mức dữ liệu. Pilot kiểm chứng một tổ hợp LR `0.001`, weight decay `0.05` cho mỗi mô hình, sau đó kiểm tra lại ở 10%. Kết quả phản ánh recipe và ngân sách này. Thay đổi epoch hoặc recipe cần protocol mới và chạy lại các ô đối chứng liên quan.
 

@@ -171,9 +171,11 @@ def save_gradcam_figure(selected, raw_dataset, gradcam_maps, out_path):
             ax_img.set_axis_off()
             ax_cam.set_axis_off()
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path.with_suffix(".png"), dpi=300)
     plt.close(fig)
     print(out_path)
+    print(out_path.with_suffix(".png"))
 
 
 def save_confusion_figure(cm_cnn, cm_vit, classes, out_path, fraction=1.0, seed=0):
@@ -194,9 +196,11 @@ def save_confusion_figure(cm_cnn, cm_vit, classes, out_path, fraction=1.0, seed=
                         color="white" if val > 55 else "black")
     fig.colorbar(im, ax=axes, fraction=0.025, pad=0.02, label="Tỉ lệ theo lớp (%)")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path.with_suffix(".png"), dpi=300)
     plt.close(fig)
     print(out_path)
+    print(out_path.with_suffix(".png"))
 
 
 def main():

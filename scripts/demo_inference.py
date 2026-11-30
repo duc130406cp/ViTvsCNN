@@ -83,7 +83,7 @@ def run_demo(runs_dir, data_dir, device, index=0, image_path=None, output=Path("
     axes[3].legend(frameon=False, fontsize=7.5, loc="lower right")
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output, dpi=160)
+    fig.savefig(output, dpi=300)
     plt.close(fig)
     print(output)
 

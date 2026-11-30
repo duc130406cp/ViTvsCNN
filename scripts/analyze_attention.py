@@ -79,15 +79,17 @@ def plot_attention_distance(stats, uniform_dist, out_path):
         ax.plot(blocks, mat.mean(axis=1), color=color, linewidth=1.8, marker=marker, markersize=5, label=label)
         ax.fill_between(blocks, mat.min(axis=1), mat.max(axis=1), color=color, alpha=0.14)
     ax.axhline(1.0 / 64.0, color="#555555", linestyle="--", linewidth=1.2, label="Đồng đều (1/64)")
-    ax.set(title="Self-Attention Mass theo Block (min–max giữa 4 head)", xlabel="Block", ylabel="Trọng số tự chú ý",
+    ax.set(title="Self-Attention Mass theo Block\n(min–max giữa 4 head)", xlabel="Block", ylabel="Trọng số tự chú ý",
            xticks=blocks)
     ax.grid(alpha=0.25, linestyle=":")
     ax.legend(frameon=False, fontsize=7.5, loc="upper right")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path.with_suffix(".png"), dpi=300)
     plt.close(fig)
     print(out_path)
+    print(out_path.with_suffix(".png"))
 
 
 @torch.inference_mode()
@@ -120,9 +122,11 @@ def plot_rollout_vs_gradcam(vit_model, samples_path, dataset, raw_dataset, devic
                 axes[row, c0 + k].set_axis_off()
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path.with_suffix(".png"), dpi=300)
     plt.close(fig)
     print(out_path)
+    print(out_path.with_suffix(".png"))
 
 
 def main():

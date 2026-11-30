@@ -26,14 +26,19 @@ def evaluate_all(runs, runs_dir, data_dir, device, workers):
     if len(splits) != 1:
         raise ValueError("Confirmation runs differ in split_id")
 
+    log_lines = []
     results = {}
     for exp in ("E0", "E1", "E2", "E3"):
         for key, run in by_exp[exp]:
             res = test_run(runs_dir / run["run_id"], data_dir, device, workers)
             results[key] = res
-            print(f"{exp} {key[1]:8s} {key[2]*100:3.0f}% s{key[3]}  val={percent(run['best_val_accuracy']):5.2f}%  "
-                  f"test={percent(res['accuracy']):5.2f}%  loss={res['loss']:.4f}", flush=True)
-    return results
+            line = (f"{exp} {key[1]:8s} {key[2]*100:3.0f}% s{key[3]}  "
+                    f"val={percent(run['best_val_accuracy']):5.2f}%  "
+                    f"test={percent(res['accuracy']):5.2f}%  loss={res['loss']:.4f}  "
+                    f"hw={run['environment']['hardware']}  eval_dev={res['device']}  id={run['run_id']}")
+            log_lines.append(line)
+            print(line, flush=True)
+    return results, log_lines, next(iter(splits))
 
 
 def write_test_tables(runs, test_results, out_dir):
@@ -136,9 +141,24 @@ def plot_scaling(e0_cells, e3_vals, out_path):
     ax.grid(alpha=0.25, linestyle=":")
     ax.legend(frameon=False, fontsize=8, loc="lower right")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path.with_suffix(".png"), dpi=300)
     plt.close(fig)
     print(out_path)
+    print(out_path.with_suffix(".png"))
+
+
+def write_log(log_path, split_hash, log_lines, e0_cells, e3_vals):
+    vit10_mean = statistics.mean(e0_cells["vit", 0.1])
+    e3_mean, e3_std = statistics.mean(e3_vals), statistics.stdev(e3_vals)
+    summary = [
+        f"protocol=v1 split_id={split_hash} runs={len(log_lines)}",
+        *log_lines,
+        f"E3_test_mean_std={e3_mean:.2f}+-{e3_std:.2f}%  ViT10_E0_mean={vit10_mean:.2f}%  diff={e3_mean - vit10_mean:+.2f}pp",
+    ]
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text("\n".join(summary) + "\n", encoding="utf-8")
+    print(log_path)
 
 
 def main():
@@ -150,12 +170,16 @@ def main():
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--figure", type=Path, default=Path("report/figures/e0_test_scaling.pdf"))
+    parser.add_argument("--log", type=Path, default=Path("results/test_eval_log.txt"))
     args = parser.parse_args()
 
     runs = load_runs(args.runs_dir, args.protocol)
-    test_results = evaluate_all(runs, args.runs_dir, args.data_dir, torch.device(args.device), args.workers)
+    test_results, log_lines, split_hash = evaluate_all(
+        runs, args.runs_dir, args.data_dir, torch.device(args.device), args.workers,
+    )
     e0_cells, e3_vals = write_test_tables(runs, test_results, args.out_dir)
     plot_scaling(e0_cells, e3_vals, args.figure)
+    write_log(args.log, split_hash, log_lines, e0_cells, e3_vals)
 
 
 if __name__ == "__main__":

@@ -88,6 +88,47 @@ def pack_t4(destination, manifest):
     print(f"Packed {len(files)} files, {metadata['bytes']} bytes, SHA256 {digest}")
 
 
+def pack_t5(destination, manifest, runs_dir=Path("runs"), test_log=Path("results/test_eval_log.txt")):
+    """Package the 4 E2 Mixup runs, all 27 test.json records, and results/test_eval_log.txt."""
+    from scripts.make_t4_tables import load_runs
+    from src.mixup import mixup_source_id
+
+    if destination.exists():
+        raise FileExistsError(destination)
+    runs = load_runs(runs_dir, "v1")
+    e2_runs = [run for (exp, _, _, _), run in sorted(runs.items()) if exp == "E2"]
+    if len(e2_runs) != 4:
+        raise ValueError(f"Expected 4 completed E2 runs, found {len(e2_runs)}")
+    if {run["source_id"] for run in e2_runs} != {mixup_source_id()}:
+        raise ValueError("E2 runs do not match the current Mixup source")
+    confirm = [run for (exp, _, _, _), run in sorted(runs.items()) if exp in {"E0", "E1", "E2", "E3"}]
+    if len(confirm) != 27:
+        raise ValueError(f"Expected 27 completed confirmation runs (E0-E3), found {len(confirm)}")
+    if not test_log.is_file():
+        raise FileNotFoundError(f"Missing test evaluation log: {test_log}")
+    paths = [test_log]
+    for run in e2_runs:
+        directory = runs_dir / run["run_id"]
+        paths.extend(directory / name for name in ("validation.json", "best.pt", "last.pt"))
+        paths.extend(sorted((directory / "tensorboard").glob("events.out.tfevents.*")))
+    for run in confirm:
+        test_file = runs_dir / run["run_id"] / "test.json"
+        if not test_file.is_file():
+            raise FileNotFoundError(f"Missing test evaluation file: {test_file}")
+        paths.append(test_file)
+    files, digest = write_archive(destination, paths)
+    metadata = {
+        "repository": REPOSITORY, "tag": "t5-v1", "requires": ["t1-t3-v1", "t4-v1"],
+        "mixup_source_id": mixup_source_id(),
+        "e2_runs": sorted(run["run_id"] for run in e2_runs),
+        "test_runs": sorted(run["run_id"] for run in confirm),
+        "filename": destination.name, "sha256": digest, "bytes": destination.stat().st_size,
+        "files": files,
+    }
+    manifest.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    print(f"Packed {len(files)} files, {metadata['bytes']} bytes, SHA256 {digest}")
+
+
 def pack(destination):
     from scripts.make_main_table import read_runs
     from src.experiment import source_id
@@ -226,6 +267,9 @@ def main():
     pack_t4_parser = subparsers.add_parser("pack-t4")
     pack_t4_parser.add_argument("--output", type=Path, default=Path("runs/t4-artifacts.zip"))
     pack_t4_parser.add_argument("--manifest", type=Path, default=Path("results/artifacts_t4.json"))
+    pack_t5_parser = subparsers.add_parser("pack-t5")
+    pack_t5_parser.add_argument("--output", type=Path, default=Path("runs/t5-artifacts.zip"))
+    pack_t5_parser.add_argument("--manifest", type=Path, default=Path("results/artifacts_t5.json"))
     fetch_parser = subparsers.add_parser("fetch")
     fetch_parser.add_argument("--archive", type=Path)
     fetch_parser.add_argument("--manifest", type=Path, help=f"Default: {MANIFEST}")
@@ -236,6 +280,8 @@ def main():
         pack(args.output)
     elif args.command == "pack-t4":
         pack_t4(args.output, args.manifest)
+    elif args.command == "pack-t5":
+        pack_t5(args.output, args.manifest)
     elif args.command == "fetch":
         fetch(args.archive, args.manifest)
     else:

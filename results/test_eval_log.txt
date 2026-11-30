@@ -1,0 +1,29 @@
+protocol=v1 split_id=279db19371f08da8ac4fb1ab6bde11a71f3c9142aa81eca4c52178c95c33a64f runs=27
+E0 resnet18  10% s0  val=67.46%  test=67.22%  loss=0.9758  hw=NVIDIA GeForce RTX 2060  eval_dev=cuda  id=resnet18_f010_s0_E0_v1_2db060740848
+E0 resnet18  10% s1  val=65.88%  test=64.85%  loss=1.0528  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=resnet18_f010_s1_E0_v1_cb92eb13c41b
+E0 resnet18  10% s2  val=65.58%  test=64.19%  loss=1.0650  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=resnet18_f010_s2_E0_v1_faa74c7d2c72
+E0 resnet18  50% s0  val=85.04%  test=84.75%  loss=0.4880  hw=NVIDIA GeForce RTX 2060  eval_dev=cuda  id=resnet18_f050_s0_E0_v1_3d7d94747f77
+E0 resnet18  50% s1  val=85.24%  test=84.59%  loss=0.4795  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=resnet18_f050_s1_E0_v1_de1b92a89120
+E0 resnet18  50% s2  val=85.80%  test=84.74%  loss=0.4902  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=resnet18_f050_s2_E0_v1_6595af973ceb
+E0 resnet18 100% s0  val=89.86%  test=89.25%  loss=0.3417  hw=NVIDIA GeForce RTX 2060  eval_dev=cuda  id=resnet18_f100_s0_E0_v1_51a152823c2a
+E0 resnet18 100% s1  val=90.24%  test=89.25%  loss=0.3460  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=resnet18_f100_s1_E0_v1_c0f3099cf6ac
+E0 resnet18 100% s2  val=90.16%  test=89.40%  loss=0.3427  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=resnet18_f100_s2_E0_v1_054dad250687
+E0 vit       10% s0  val=48.38%  test=47.62%  loss=1.4455  hw=NVIDIA GeForce RTX 2060  eval_dev=cuda  id=vit_f010_s0_E0_v1_5be4afcb8486
+E0 vit       10% s1  val=48.20%  test=46.49%  loss=1.4698  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_f010_s1_E0_v1_71028b20bf56
+E0 vit       10% s2  val=48.30%  test=47.89%  loss=1.4378  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_f010_s2_E0_v1_5a97bacc4033
+E0 vit       50% s0  val=65.26%  test=64.64%  loss=0.9993  hw=NVIDIA GeForce RTX 2060  eval_dev=cuda  id=vit_f050_s0_E0_v1_cc6e65aa3cd7
+E0 vit       50% s1  val=63.92%  test=62.98%  loss=1.0343  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_f050_s1_E0_v1_9041f47fc3d6
+E0 vit       50% s2  val=64.42%  test=63.50%  loss=1.0203  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_f050_s2_E0_v1_87ec9fd08633
+E0 vit      100% s0  val=75.18%  test=75.46%  loss=0.7132  hw=NVIDIA GeForce RTX 2060  eval_dev=cuda  id=vit_f100_s0_E0_v1_affc5eae3473
+E0 vit      100% s1  val=74.80%  test=74.35%  loss=0.7387  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_f100_s1_E0_v1_7ae6e54f6c9d
+E0 vit      100% s2  val=76.06%  test=76.04%  loss=0.6966  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_f100_s2_E0_v1_f57e254ea9bd
+E1 vit       10% s0  val=45.06%  test=44.49%  loss=1.5338  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_f010_s0_E1_v1_4a1fd29d510b
+E1 vit      100% s0  val=68.80%  test=67.33%  loss=0.9244  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_f100_s0_E1_v1_3cbc9f7fa406
+E2 resnet18  10% s0  val=66.96%  test=66.82%  loss=0.9561  hw=NVIDIA GeForce RTX 2060  eval_dev=cuda  id=resnet18_f010_s0_E2_v1_00cc201b8723
+E2 resnet18 100% s0  val=90.04%  test=89.70%  loss=0.3434  hw=NVIDIA GeForce RTX 2060  eval_dev=cuda  id=resnet18_f100_s0_E2_v1_e3740f428b0e
+E2 vit       10% s0  val=46.46%  test=46.50%  loss=1.4924  hw=NVIDIA GeForce RTX 2060  eval_dev=cuda  id=vit_f010_s0_E2_v1_8926a7b2cded
+E2 vit      100% s0  val=72.80%  test=71.81%  loss=0.8124  hw=NVIDIA GeForce RTX 2060  eval_dev=cuda  id=vit_f100_s0_E2_v1_4d30f89658c1
+E3 vit_deit  10% s0  val=48.98%  test=47.96%  loss=1.4414  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_deit_f010_s0_E3_v1_145dfb3079c2
+E3 vit_deit  10% s1  val=47.98%  test=47.66%  loss=1.4546  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_deit_f010_s1_E3_v1_1829cd96283b
+E3 vit_deit  10% s2  val=48.64%  test=47.80%  loss=1.4486  hw=NVIDIA GeForce RTX 4060  eval_dev=cuda  id=vit_deit_f010_s2_E3_v1_033387f0ad41
+E3_test_mean_std=47.81+-0.15%  ViT10_E0_mean=47.33%  diff=+0.47pp
