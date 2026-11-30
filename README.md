@@ -101,6 +101,8 @@ Trên RTX 2060 hiện tại, 21 run còn lại dự kiến khoảng 1,86 giờ h
 python -m scripts.measure_cost --distillation
 ```
 
+`python -m scripts.measure_flops_memory --device cuda` ghi `results/cost_flops_memory.csv`: FLOPs và MACs (= FLOPs/2) trên mỗi ảnh 1×3×32×32 (đếm bằng `FlopCounterMode`, model ở chế độ eval, chỉ tính matmul/conv) cho ViT, ResNet-18 và ViT+distill token (E3), cùng bộ nhớ GPU đỉnh (MiB) sau 20 bước train với batch 128, AMP như cấu hình chính và dữ liệu ngẫu nhiên. Script không đọc dữ liệu hay checkpoint.
+
 Notebook ViT gọi cùng mã huấn luyện. Trên Kaggle, mở notebook từ bản clone hoặc đặt `VIT_REPO` tới bản clone. Có thể đặt `VIT_CONFIG`, `FRAC`, `SEED` và `NUM_WORKERS` qua biến môi trường.
 
 Kết quả [pilot](results/pilot_validation.csv), [seed 0](results/seed0_validation.csv) và [Milestone](report/milestone/Nhom01_DeTai03.pdf).
