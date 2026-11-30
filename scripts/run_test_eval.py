@@ -1,5 +1,6 @@
 """Evaluate all 27 locked confirmation runs (E0-E3) on CIFAR-10 test once and write summary tables."""
 import argparse
+import platform
 import statistics
 from pathlib import Path
 
@@ -26,6 +27,7 @@ def evaluate_all(runs, runs_dir, data_dir, device, workers):
     if len(splits) != 1:
         raise ValueError("Confirmation runs differ in split_id")
 
+    eval_hw = torch.cuda.get_device_name(device) if device.type == "cuda" else platform.machine()
     log_lines = []
     results = {}
     for exp in ("E0", "E1", "E2", "E3"):
@@ -35,7 +37,7 @@ def evaluate_all(runs, runs_dir, data_dir, device, workers):
             line = (f"{exp} {key[1]:8s} {key[2]*100:3.0f}% s{key[3]}  "
                     f"val={percent(run['best_val_accuracy']):5.2f}%  "
                     f"test={percent(res['accuracy']):5.2f}%  loss={res['loss']:.4f}  "
-                    f"hw={run['environment']['hardware']}  eval_dev={res['device']}  id={run['run_id']}")
+                    f"train_hw={run['environment']['hardware']}  eval_dev={res['device']}  eval_hw={eval_hw}  id={run['run_id']}")
             log_lines.append(line)
             print(line, flush=True)
     return results, log_lines, next(iter(splits))
@@ -130,14 +132,20 @@ def plot_scaling(e0_cells, e3_vals, out_path):
         stds = [statistics.stdev(e0_cells[model, f]) for f in FRACTIONS]
         ax.errorbar(xs, means, yerr=stds, color=color, marker=marker, linewidth=1.9, capsize=4, label=label)
         for x, m in zip(xs, means):
-            ax.annotate(f"{m:.2f}%", (x, m), textcoords="offset points", xytext=(0, 7),
-                        ha="center", fontsize=8, color=color)
+            offset = (0, -14) if (model == "vit" and x == 10) else (0, 7)
+            va = "top" if (model == "vit" and x == 10) else "bottom"
+            ax.annotate(f"{m:.2f}%", (x, m), textcoords="offset points", xytext=offset,
+                        ha="center", va=va, fontsize=8, color=color)
     e3_mean, e3_std = statistics.mean(e3_vals), statistics.stdev(e3_vals)
-    ax.errorbar([13.0], [e3_mean], yerr=[e3_std], color="#2a8a57", marker="D", markersize=6,
+    ax.errorbar([10], [e3_mean], yerr=[e3_std], color="#2a8a57", marker="D", markersize=6.5,
+                markeredgecolor="#1b5e3a", markeredgewidth=0.9, zorder=5,
                 capsize=4, linestyle="none", label=f"ViT + DeiT (E3, 10%): {e3_mean:.2f}±{e3_std:.2f}%")
+    ax.annotate(f"E3: {e3_mean:.2f}%", (10, e3_mean), textcoords="offset points", xytext=(0, 18),
+                ha="center", va="bottom", fontsize=8, color="#2a8a57",
+                arrowprops=dict(arrowstyle="->", color="#2a8a57", lw=0.9, shrinkA=0, shrinkB=5))
     ax.set(title="Top-1 Test Accuracy theo lượng dữ liệu (mean ± std, 3 seed)",
            xlabel="Tỷ lệ dữ liệu huấn luyện (%)", ylabel="Test Accuracy (%)",
-           xticks=xs, xlim=(4, 106), ylim=(40, 96))
+           xticks=xs, xlim=(4, 106), ylim=(38, 96))
     ax.grid(alpha=0.25, linestyle=":")
     ax.legend(frameon=False, fontsize=8, loc="lower right")
     out_path.parent.mkdir(parents=True, exist_ok=True)
