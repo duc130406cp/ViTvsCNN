@@ -1,0 +1,11 @@
+class_id,class_name,samples,cnn_100_acc,vit_100_acc,gap_100_cnn_minus_vit,cnn_100_top_confused,vit_100_top_confused,cnn_10_acc,vit_10_acc
+0,airplane,500,92.0,78.8,13.2,bird (10),ship (38),70.0,57.2
+1,automobile,500,95.4,85.6,9.8,truck (15),truck (30),80.8,51.2
+2,bird,500,82.8,64.6,18.2,airplane (20),deer (39),55.8,40.6
+3,cat,500,78.6,55.4,23.2,dog (47),dog (104),45.4,23.6
+4,deer,500,91.0,72.8,18.2,horse (19),bird (37),64.4,37.6
+5,dog,500,82.8,65.8,17.0,cat (42),cat (79),56.6,41.2
+6,frog,500,94.2,78.8,15.4,cat (11),cat (27),78.6,52.0
+7,horse,500,92.2,78.0,14.2,dog (17),dog (30),65.6,53.0
+8,ship,500,95.8,88.0,7.8,airplane (10),airplane (17),81.8,74.4
+9,truck,500,94.0,83.8,10.2,automobile (18),automobile (36),75.2,53.2

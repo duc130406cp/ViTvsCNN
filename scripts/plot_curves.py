@@ -1,0 +1,83 @@
+"""Plot convergence curves for E0 (mean +- std over 3 seeds) and E2 (Mixup vs E0 baseline)."""
+import argparse
+from pathlib import Path
+
+import numpy as np
+from matplotlib import pyplot as plt
+
+from scripts.make_t4_tables import load_runs
+
+
+COLORS = {"vit": "#17588c", "resnet18": "#9b4522"}
+LABELS = {"vit": "ViT", "resnet18": "ResNet-18"}
+
+
+def plot_e0_3seeds(runs, out_path, seeds=(0, 1, 2)):
+    fractions = (0.1, 0.5, 1.0)
+    fig, axes = plt.subplots(1, 3, figsize=(9.6, 3.0), sharey=True, layout="constrained")
+    for ax, fraction in zip(axes, fractions):
+        ax.set(title=f"{fraction:.0%} dữ liệu", xlabel="Epoch", ylim=(0, 100), xlim=(1, 20))
+        ax.grid(alpha=0.25, linestyle=":")
+        for model in ("vit", "resnet18"):
+            color = COLORS[model]
+            label = LABELS[model]
+            val_curves, train_curves = [], []
+            for seed in seeds:
+                history = runs[("E0", model, fraction, seed)]["history"]
+                val_curves.append([100.0 * e["val_accuracy"] for e in history])
+                train_curves.append([100.0 * e["train_accuracy"] for e in history])
+            val_arr = np.asarray(val_curves)
+            train_arr = np.asarray(train_curves)
+            epochs = np.arange(1, val_arr.shape[1] + 1)
+            val_mean, val_std = val_arr.mean(axis=0), val_arr.std(axis=0, ddof=1)
+            train_mean = train_arr.mean(axis=0)
+            ax.plot(epochs, val_mean, color=color, linewidth=1.8, label=f"{label} val")
+            ax.fill_between(epochs, val_mean - val_std, val_mean + val_std, color=color, alpha=0.18)
+            ax.plot(epochs, train_mean, "--", color=color, linewidth=1.1, alpha=0.75, label=f"{label} train")
+    axes[0].set_ylabel("Accuracy (%)")
+    axes[-1].legend(frameon=False, loc="lower right", fontsize=7.5)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=180)
+    plt.close(fig)
+    print(out_path)
+
+
+def plot_e2_vs_e0(runs, out_path, seed=0):
+    fractions = (0.1, 1.0)
+    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.1), sharey=True, layout="constrained")
+    for ax, fraction in zip(axes, fractions):
+        ax.set(title=f"{fraction:.0%} dữ liệu (seed {seed})", xlabel="Epoch", ylim=(0, 100), xlim=(1, 20))
+        ax.grid(alpha=0.25, linestyle=":")
+        for model in ("vit", "resnet18"):
+            color = COLORS[model]
+            label = LABELS[model]
+            h_e0 = runs[("E0", model, fraction, seed)]["history"]
+            h_e2 = runs[("E2", model, fraction, seed)]["history"]
+            epochs = [e["epoch"] for e in h_e0]
+            ax.plot(epochs, [100.0 * e["val_accuracy"] for e in h_e0], color=color, linewidth=1.7,
+                    label=f"{label} E0 (val)")
+            ax.plot(epochs, [100.0 * e["val_accuracy"] for e in h_e2], "--", color=color, linewidth=1.7,
+                    label=f"{label} E2 Mixup (val)")
+    axes[0].set_ylabel("Validation Accuracy (%)")
+    axes[-1].legend(frameon=False, loc="lower right", fontsize=7.5)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=180)
+    plt.close(fig)
+    print(out_path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runs-dir", type=Path, default=Path("runs"))
+    parser.add_argument("--protocol", default="v1")
+    parser.add_argument("--e0-out", type=Path, default=Path("runs/e0_curves_3seeds.pdf"))
+    parser.add_argument("--e2-out", type=Path, default=Path("runs/e2_vs_e0_curves.pdf"))
+    args = parser.parse_args()
+    runs = load_runs(args.runs_dir, args.protocol)
+    plot_e0_3seeds(runs, args.e0_out)
+    if ("E2", "vit", 0.1, 0) in runs:
+        plot_e2_vs_e0(runs, args.e2_out)
+
+
+if __name__ == "__main__":
+    main()

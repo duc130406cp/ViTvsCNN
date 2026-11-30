@@ -169,6 +169,79 @@ class ProtocolTests(unittest.TestCase):
         row_b["split_id"] = row_a["split_id"]
         self.assertEqual(sum(row[2] == "completed" for row in e0_rows([row_a, row_b])), 2)
 
+    def test_mixup_batch_loss_config_and_resume(self):
+        from src.mixup import MixupConfig, fit as mixup_fit, mixup_batch, mixup_loss, train_epoch as mixup_train_epoch
+
+        for cfg_path in ("configs/vit_e2.json", "configs/resnet18_e2.json"):
+            cfg = MixupConfig(**json.loads(Path(cfg_path).read_text(encoding="utf-8")))
+            self.assertEqual((cfg.experiment, cfg.mixup_alpha, cfg.mixup_prob), ("E2", 0.2, 1.0))
+        with self.assertRaises(ValueError):
+            MixupConfig("E2", "v1", "vit", 20, 0.001, 0.05, mixup_alpha=0.0)
+        with self.assertRaises(ValueError):
+            MixupConfig("E2", "v1", "vit", 20, 0.001, 0.05, use_pos=False)
+
+        seed_everything(0)
+        images = torch.randn(8, 3, 32, 32)
+        labels = torch.arange(8)
+        mixed, labels_a, labels_b, lam = mixup_batch(images, labels, 0.2, 1.0)
+        self.assertEqual(mixed.shape, images.shape)
+        self.assertTrue(0.0 <= lam <= 1.0)
+        logits = torch.randn(8, 10)
+        expected = lam * nn.functional.cross_entropy(logits, labels_a) + (1.0 - lam) * nn.functional.cross_entropy(logits, labels_b)
+        torch.testing.assert_close(mixup_loss(logits, labels_a, labels_b, lam), expected)
+
+        config = MixupConfig("E2", "v1", "vit", 2, 0.001, 0.05, mixup_alpha=0.2, batch_size=4, amp=False)
+        metadata = {"commit": None, "run_id": "mixup_fixture", "config": asdict(config), "environment": {"amp": False}}
+        device = torch.device("cpu")
+        dataset = TensorDataset(torch.randn(12, 3, 4, 4), torch.arange(12).remainder(10))
+
+        def run(directory, resume=False):
+            seed_everything(0)
+            train = DataLoader(dataset, batch_size=4, shuffle=True, generator=torch.Generator())
+            validation = DataLoader(dataset, batch_size=4)
+            mixup_fit(config, 0, device, train, validation, metadata.copy(), directory, resume)
+
+        with tempfile.TemporaryDirectory() as directory:
+            full = Path(directory) / "full"
+            resumed = Path(directory) / "resumed"
+            full.mkdir()
+            resumed.mkdir()
+            with patch("src.mixup.build_model", side_effect=lambda *_: nn.Sequential(nn.Flatten(), nn.Linear(48, 10))):
+                run(full)
+                with patch("src.mixup.train_epoch", side_effect=lambda *args: mixup_train_epoch(*args) if not args[-2] else self._interrupt()):
+                    with self.assertRaises(InterruptedError):
+                        run(resumed)
+                run(resumed, resume=True)
+            expected_ckpt = torch.load(full / "last.pt", weights_only=True)
+            actual_ckpt = torch.load(resumed / "last.pt", weights_only=True)
+            torch.testing.assert_close(actual_ckpt["model"], expected_ckpt["model"], rtol=0, atol=0)
+
+    def test_eval_supports_deit_checkpoint(self):
+        from src.eval import evaluate_distilled
+
+        student = DistilledViT().eval()
+        dataset = TensorDataset(torch.randn(4, 3, 32, 32), torch.tensor([0, 1, 2, 3]))
+        loader = DataLoader(dataset, batch_size=2)
+        loss, acc, cls_acc, dist_acc = evaluate_distilled(student, loader, torch.device("cpu"), amp=False)
+        self.assertTrue(all(np.isfinite([loss, acc, cls_acc, dist_acc])))
+        self.assertTrue(0.0 <= acc <= 1.0 and 0.0 <= cls_acc <= 1.0 and 0.0 <= dist_acc <= 1.0)
+
+    def test_gradcam_shape_bounds_and_confusion_matrix(self):
+        from src.gradcam import ResNetGradCAM, confusion_matrix_np
+
+        model = ResNet18().eval()
+        gradcam = ResNetGradCAM(model)
+        try:
+            cam, pred, conf, probs = gradcam(torch.randn(1, 3, 32, 32))
+        finally:
+            gradcam.close()
+        self.assertEqual(cam.shape, (4, 4))
+        self.assertTrue(np.isfinite(cam).all() and cam.min() >= 0.0 and cam.max() <= 1.0 + 1e-6)
+        self.assertTrue(0 <= pred < 10 and 0.0 <= conf <= 1.0)
+        self.assertAlmostEqual(float(probs.sum()), 1.0, places=5)
+        cm = confusion_matrix_np(np.array([0, 0, 1, 2]), np.array([0, 1, 1, 2]), num_classes=3)
+        np.testing.assert_array_equal(cm, np.array([[1, 1, 0], [0, 1, 0], [0, 0, 1]]))
+
 
 if __name__ == "__main__":
     unittest.main()
