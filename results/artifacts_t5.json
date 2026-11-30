@@ -42,13 +42,9 @@
     "vit_f100_s2_E0_v1_f57e254ea9bd"
   ],
   "filename": "t5-artifacts.zip",
-  "sha256": "40a5e01ff6c73971533651ac8671c21b2a2559834d4a1092c72e1f8128b80a40",
-  "bytes": 203652784,
+  "sha256": "e4581d624e16d2c94087e37ff7aac1211880c96aaac0cbca530cb669f2cad17e",
+  "bytes": 203651547,
   "files": {
-    "results/test_eval_log.txt": {
-      "sha256": "50ff595596ab1f7ede07a70953382dbc16f5cab86ca5d503bf588fc25537bb30",
-      "bytes": 3931
-    },
     "runs/resnet18_f010_s0_E2_v1_00cc201b8723/validation.json": {
       "sha256": "f00c3a7fdfd5aa5bc7de665cc721394229749ef454166d0b0c68b2d5551573dd",
       "bytes": 6097
@@ -222,8 +218,8 @@
       "bytes": 270
     }
   },
-  "code_commit": "1c71c008f3f62c89faf6428ca43603a51414a10c",
+  "code_commit": "7b6b4442523083a6f9f15c6ccb7b06dac5d341de",
   "url": "https://github.com/duc130406cp/ViTvsCNN/releases/download/t5-v1/t5-artifacts.zip",
-  "api_url": "https://api.github.com/repos/duc130406cp/ViTvsCNN/releases/assets/813336366",
+  "api_url": "https://api.github.com/repos/duc130406cp/ViTvsCNN/releases/assets/813374988",
   "release_url": "https://github.com/duc130406cp/ViTvsCNN/releases/tag/t5-v1"
 }
