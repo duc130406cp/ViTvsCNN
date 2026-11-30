@@ -221,5 +221,9 @@
       "sha256": "1013fee168807f2762457f78cf27843f6b503cfa807b9a3a9a2940bbb48a5415",
       "bytes": 270
     }
-  }
+  },
+  "code_commit": "1c71c008f3f62c89faf6428ca43603a51414a10c",
+  "url": "https://github.com/duc130406cp/ViTvsCNN/releases/download/t5-v1/t5-artifacts.zip",
+  "api_url": "https://api.github.com/repos/duc130406cp/ViTvsCNN/releases/assets/813336366",
+  "release_url": "https://github.com/duc130406cp/ViTvsCNN/releases/tag/t5-v1"
 }
