@@ -254,7 +254,7 @@ class ProtocolTests(unittest.TestCase):
     def test_write_test_tables_and_pack_t5_validation(self):
         import csv
         from scripts.artifacts import pack_t5
-        from scripts.run_test_eval import write_test_tables
+        from scripts.run_test_eval import write_log, write_test_tables
 
         runs, test_results = {}, {}
         for model, base in (("resnet18", 0.65), ("vit", 0.45)):
@@ -285,8 +285,24 @@ class ProtocolTests(unittest.TestCase):
             with (out / "test_all_runs.csv").open(encoding="utf-8") as stream:
                 all_rows = list(csv.DictReader(stream))
             self.assertEqual(len(all_rows), 27)
+            with (out / "test_e0_summary.csv").open(encoding="utf-8") as stream:
+                e0_rows_out = {(r["model"], float(r["fraction"])): r for r in csv.DictReader(stream)}
+            self.assertEqual(float(e0_rows_out[("vit", 0.1)]["mean_test_accuracy"]), 44.5)
+            self.assertEqual(float(e0_rows_out[("vit", 0.1)]["std_test_accuracy"]), 0.5)
+            self.assertEqual(float(e0_rows_out[("vit", 0.1)]["drop_from_100"]), 30.0)
+            with (out / "test_e1_summary.csv").open(encoding="utf-8") as stream:
+                e1_rows = list(csv.DictReader(stream))
+            self.assertEqual(float(e1_rows[0]["difference"]), -2.0)
+            with (out / "test_e2_summary.csv").open(encoding="utf-8") as stream:
+                e2_rows = list(csv.DictReader(stream))
+            self.assertEqual(float(e2_rows[0]["difference"]), -14.0)
+            with (out / "test_e3_summary.csv").open(encoding="utf-8") as stream:
+                e3_rows = list(csv.DictReader(stream))
+            self.assertEqual(float(e3_rows[0]["difference_vs_vit"]), 3.0)
+            write_log(out / "log.txt", "split123", ["line1"], e0_cells, e3_vals)
+            self.assertIn("diff=+2.50pp", (out / "log.txt").read_text(encoding="utf-8"))
             with self.assertRaises(ValueError):
-                pack_t5(out / "t5.zip", out / "t5.json", runs_dir=out, test_log=out / "missing.txt")
+                pack_t5(out / "t5.zip", out / "t5.json", runs_dir=out)
 
     def test_demo_load_input_custom_image(self):
         from PIL import Image
@@ -298,6 +314,9 @@ class ProtocolTests(unittest.TestCase):
             pil_img, tensor, label = load_input(img_path, Path(folder), 0)
             self.assertEqual(pil_img.size, (32, 32))
             self.assertEqual(tuple(tensor.shape), (1, 3, 32, 32))
+            self.assertTrue(tensor.min().item() >= -1.0 and tensor.max().item() <= 1.0)
+            expected = torch.tensor([(128 / 255 - 0.5) / 0.5, (64 / 255 - 0.5) / 0.5, (255 / 255 - 0.5) / 0.5]).view(1, 3, 1, 1).expand(1, 3, 32, 32)
+            torch.testing.assert_close(tensor, expected, atol=1e-5, rtol=1e-5)
             self.assertIsNone(label)
 
 

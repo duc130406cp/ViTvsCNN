@@ -133,11 +133,11 @@ def plot_scaling(e0_cells, e3_vals, out_path):
             ax.annotate(f"{m:.2f}%", (x, m), textcoords="offset points", xytext=(0, 7),
                         ha="center", fontsize=8, color=color)
     e3_mean, e3_std = statistics.mean(e3_vals), statistics.stdev(e3_vals)
-    ax.errorbar([10], [e3_mean], yerr=[e3_std], color="#2a8a57", marker="D", markersize=6,
+    ax.errorbar([13.0], [e3_mean], yerr=[e3_std], color="#2a8a57", marker="D", markersize=6,
                 capsize=4, linestyle="none", label=f"ViT + DeiT (E3, 10%): {e3_mean:.2f}±{e3_std:.2f}%")
     ax.set(title="Top-1 Test Accuracy theo lượng dữ liệu (mean ± std, 3 seed)",
            xlabel="Tỷ lệ dữ liệu huấn luyện (%)", ylabel="Test Accuracy (%)",
-           xticks=xs, ylim=(40, 96))
+           xticks=xs, xlim=(4, 106), ylim=(40, 96))
     ax.grid(alpha=0.25, linestyle=":")
     ax.legend(frameon=False, fontsize=8, loc="lower right")
     out_path.parent.mkdir(parents=True, exist_ok=True)

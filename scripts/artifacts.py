@@ -88,8 +88,8 @@ def pack_t4(destination, manifest):
     print(f"Packed {len(files)} files, {metadata['bytes']} bytes, SHA256 {digest}")
 
 
-def pack_t5(destination, manifest, runs_dir=Path("runs"), test_log=Path("results/test_eval_log.txt")):
-    """Package the 4 E2 Mixup runs, all 27 test.json records, and results/test_eval_log.txt."""
+def pack_t5(destination, manifest, runs_dir=Path("runs")):
+    """Package the 4 E2 Mixup runs and all 27 test.json records under runs/."""
     from scripts.make_t4_tables import load_runs
     from src.mixup import mixup_source_id
 
@@ -104,9 +104,7 @@ def pack_t5(destination, manifest, runs_dir=Path("runs"), test_log=Path("results
     confirm = [run for (exp, _, _, _), run in sorted(runs.items()) if exp in {"E0", "E1", "E2", "E3"}]
     if len(confirm) != 27:
         raise ValueError(f"Expected 27 completed confirmation runs (E0-E3), found {len(confirm)}")
-    if not test_log.is_file():
-        raise FileNotFoundError(f"Missing test evaluation log: {test_log}")
-    paths = [test_log]
+    paths = []
     for run in e2_runs:
         directory = runs_dir / run["run_id"]
         paths.extend(directory / name for name in ("validation.json", "best.pt", "last.pt"))

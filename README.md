@@ -29,19 +29,20 @@ Có thể tải ZIP thủ công rồi giải nén bằng `python -m scripts.arti
 
 `scripts.reproduce` dựng lại hai bảng CSV, kiểm tra log, nạp sáu best checkpoint để đánh giá validation, tạo lại đường cong và attention trên 500 ảnh validation. `--smoke-resume` kiểm tra hai run thực hai epoch trên tập 10%, mô phỏng ngắt sau epoch đầu rồi đối chiếu với chạy liên tục. `--device cpu` dùng được cho máy CPU, với dung sai validation 0,2 điểm phần trăm khi đổi precision.
 
-## Kết quả T4
+## Kết quả tuần 4
 
 [Artifact t4-v1](https://github.com/duc130406cp/ViTvsCNN/releases/tag/t4-v1) gồm 17 run trên RTX 4060: E0 seed 1–2 (12 run), E1 ở 10% và 100% seed 0 (2 run), E3 ở 10% seed 0–2 (3 run). Mỗi run có `validation.json`, `best.pt`, `last.pt`, log TensorBoard, kèm `runs/t4_log.txt`. Cần khôi phục artifact v1 trước vì artifact này dùng `data/splits.npz` và teacher seed 0.
 
 ```sh
 python -m scripts.artifacts fetch
 python -m scripts.artifacts fetch --manifest results/artifacts_t4.json
+python -m scripts.artifacts fetch --manifest results/artifacts_t5.json
 python -m scripts.make_t4_tables
 ```
 
 `make_t4_tables` ghi [E0 theo seed](results/e0_runs.csv), [E0 mean ± std](results/e0_summary.csv), [E1](results/e1_validation.csv) và [E3](results/e3_validation.csv) vào `results/`. Đây là kết quả validation; kết quả đánh giá tập test cuối cho đủ 27 run nằm tại `results/test_*.csv`.
 
-E0/E1 dùng nguyên bốn tệp huấn luyện của T1–T3, xác nhận bằng `training_source_id` trong [manifest t4](results/artifacts_t4.json). E3 có `distillation_source_id` riêng, tính thêm từ `src/deit.py` và `src/distill.py`. Seed 0 chạy trên RTX 2060, các run T4 chạy trên RTX 4060. Đánh giá lại sáu checkpoint seed 0 trên RTX 4060 lệch tối đa 0,02 điểm phần trăm validation.
+E0/E1 dùng nguyên bốn tệp huấn luyện của Tuần 1–3, xác nhận bằng `training_source_id` trong [manifest tuần 4](results/artifacts_t4.json). E3 có `distillation_source_id` riêng, tính thêm từ `src/deit.py` và `src/distill.py`. Seed 0 chạy trên RTX 2060, các run đợt tuần 4 chạy trên RTX 4060. Đánh giá lại sáu checkpoint seed 0 trên RTX 4060 lệch tối đa 0,02 điểm phần trăm validation.
 
 Việc dựng bảng/hình sử dụng artifact đã huấn luyện. Các lệnh train bên dưới huấn luyện lại từ đầu và tạo run riêng theo môi trường thực tế.
 
@@ -88,17 +89,17 @@ python -m scripts.run_test_eval --device cuda
 python -m scripts.demo_inference --device cpu --index 0
 ```
 
-`src.distill` tìm teacher ResNet-18 E0 10% cùng seed trong `runs/`. `scripts.run_t4` chạy lần lượt 17 run đợt tuần 4 và `scripts.run_e2` chạy 4 run E2 Mixup; cả hai đều tiếp tục từ `last.pt` nếu bị ngắt. `scripts.make_e2_table` xuất [E2](results/e2_validation.csv), `scripts.plot_curves` vẽ đường cong E0 (3 seed) và E2 so với E0 vào `report/figures/`, `src.gradcam` xuất ma trận nhầm lẫn, [bảng lỗi theo lớp](results/val_class_errors.csv), [manifest 4 nhóm mẫu 100%](results/error_samples_val.json) / [10%](results/error_samples_val_10.json) và hình Grad-CAM, còn `scripts.analyze_attention` xuất [Attention Distance & Self-Attention Mass](results/attention_summary_val.csv) kèm hình đối chiếu Rollout–Grad-CAM trên đúng 4 nhóm mẫu. `scripts.run_test_eval` đánh giá một lần toàn bộ 27 run đã khóa trên tập test CIFAR-10 và ghi các bảng `results/test_*.csv`, [results/test_eval_log.txt](results/test_eval_log.txt) cùng hình `report/figures/e0_test_scaling.{pdf,png}` (tất cả hình trong `report/figures/` xuất song song PDF và PNG 300 DPI). `python -m scripts.artifacts pack-t5` đóng gói 4 run E2 cùng 27 tệp `test.json` và log đánh giá test kèm manifest SHA256 `results/artifacts_t5.json`. `scripts.demo_inference` chạy suy luận ngoại tuyến (CPU/GPU) trên một ảnh mẫu, in Top-3 xác suất và xuất hình Grad-CAM/Rollout phục vụ bảo vệ.
+`src.distill` tìm teacher ResNet-18 E0 10% cùng seed trong `runs/`. `scripts.run_t4` chạy lần lượt 17 run đợt tuần 4 và `scripts.run_e2` chạy 4 run E2 Mixup; cả hai đều tiếp tục từ `last.pt` nếu bị ngắt. `scripts.make_e2_table` xuất [E2](results/e2_validation.csv), `scripts.plot_curves` vẽ đường cong E0 (3 seed) và E2 so với E0 vào `report/figures/`, `src.gradcam` xuất ma trận nhầm lẫn, [bảng lỗi theo lớp](results/val_class_errors.csv), [manifest 4 nhóm mẫu 100%](results/error_samples_val.json) / [10%](results/error_samples_val_10.json) và hình Grad-CAM, còn `scripts.analyze_attention` xuất [Attention Distance & Self-Attention Mass](results/attention_summary_val.csv) kèm hình đối chiếu Rollout–Grad-CAM trên đúng 4 nhóm mẫu. `scripts.run_test_eval` đánh giá một lần toàn bộ 27 run đã khóa trên tập test CIFAR-10 và ghi các bảng `results/test_*.csv`, [results/test_eval_log.txt](results/test_eval_log.txt) cùng hình `report/figures/e0_test_scaling.{pdf,png}` (tất cả hình trong `report/figures/` xuất song song PDF và PNG 300 DPI). `python -m scripts.artifacts pack-t5` đóng gói 4 run E2 cùng 27 tệp `test.json` trong `runs/` (43 tệp) kèm manifest SHA256 `results/artifacts_t5.json`, và khôi phục lại bằng `python -m scripts.artifacts fetch --manifest results/artifacts_t5.json`. `scripts.demo_inference` chạy suy luận ngoại tuyến (CPU/GPU) trên một ảnh mẫu, in Top-3 xác suất và xuất hình Grad-CAM/Rollout phục vụ bảo vệ.
 
 Ngân sách 20 epoch được chốt sau pilot trên RTX 2060 để bảo đảm cùng ngân sách epoch cho cả hai mô hình và ba mức dữ liệu. Pilot kiểm chứng một tổ hợp LR `0.001`, weight decay `0.05` cho mỗi mô hình, sau đó kiểm tra lại ở 10%. Kết quả phản ánh recipe và ngân sách này. Thay đổi epoch hoặc recipe cần protocol mới và chạy lại các ô đối chứng liên quan.
 
-## Chi phí và phạm vi còn lại
+## Chi phí huấn luyện và dự toán lịch sử
 
 [Bảng chi phí](results/cost.csv) lưu thời gian train/validation thực tế của sáu run, cộng thời gian ghi cặp best/last đo bổ sung năm lần. Phép đo bổ sung dùng trạng thái last trên GPU khi CUDA sẵn sàng, bao gồm chuyển tensor để ghi tệp. Đây là ước tính chi phí ghi qua hệ điều hành. Các metric lịch sử giữ định nghĩa thời gian train/validation ban đầu.
 
-[Ngân sách còn lại](results/budget.csv) dự trù E0 seed 1/2, E1, E2 và E3. E1 dùng thời gian ViT tương ứng. E2 dùng hệ số dự phòng 2 lần baseline. E3 được đo bằng một epoch student và teacher thật, kèm validation và checkpoint. Để giữ 30% thời gian cho khôi phục, kiểm tra và phân tích, lấy tổng giờ ước tính chia cho 0,7. Cần đo lại khi chuyển GPU.
+[Bảng dự toán tuần 3](results/budget.csv) là ước tính lịch sử trước đợt chạy tuần 4 cho E0 seed 1/2, E1, E2 và E3 (hiện cả 27/27 run đã hoàn thành). E1 dùng thời gian ViT tương ứng. E2 dùng hệ số dự phòng 2 lần baseline. E3 được đo bằng một epoch student và teacher thật, kèm validation và checkpoint. Để giữ 30% thời gian cho khôi phục, kiểm tra và phân tích, lấy tổng giờ ước tính chia cho 0,7. Cần đo lại khi chuyển GPU.
 
-Trên RTX 2060 hiện tại, 21 run còn lại dự kiến khoảng 1,86 giờ huấn luyện, tương ứng 2,66 giờ cấp phát có dự phòng. Đây là dự toán từ các phép đo và hệ số trên.
+Trên RTX 2060 ở thời điểm lập dự toán tuần 3, 21 run còn lại dự kiến khoảng 1,86 giờ huấn luyện, tương ứng 2,66 giờ cấp phát có dự phòng.
 
 ```sh
 python -m scripts.measure_cost --distillation
