@@ -1,5 +1,6 @@
 import argparse
 import json
+import platform
 from pathlib import Path
 
 import torch
@@ -62,8 +63,9 @@ def test_run(run_dir, data_dir, device, workers):
             loss, accuracy = evaluate(model, loader, device, amp)
         result = {
             "run_id": metrics["run_id"], "best_epoch": metrics["best_epoch"],
-            "samples": len(dataset), "loss": loss, "accuracy": accuracy, "device": str(device), "amp": amp,
-            **extra,
+            "samples": len(dataset), "loss": loss, "accuracy": accuracy, "device": str(device),
+            "hardware": torch.cuda.get_device_name(device) if device.type == "cuda" else platform.machine(),
+            "amp": amp, **extra,
         }
         save_json(test_path, result)
         return result

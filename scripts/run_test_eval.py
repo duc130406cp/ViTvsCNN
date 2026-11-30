@@ -1,6 +1,5 @@
 """Evaluate all 27 locked confirmation runs (E0-E3) on CIFAR-10 test once and write summary tables."""
 import argparse
-import platform
 import statistics
 from pathlib import Path
 
@@ -27,13 +26,13 @@ def evaluate_all(runs, runs_dir, data_dir, device, workers):
     if len(splits) != 1:
         raise ValueError("Confirmation runs differ in split_id")
 
-    eval_hw = torch.cuda.get_device_name(device) if device.type == "cuda" else platform.machine()
     log_lines = []
     results = {}
     for exp in ("E0", "E1", "E2", "E3"):
         for key, run in by_exp[exp]:
             res = test_run(runs_dir / run["run_id"], data_dir, device, workers)
             results[key] = res
+            eval_hw = res.get("hardware", "unknown")
             line = (f"{exp} {key[1]:8s} {key[2]*100:3.0f}% s{key[3]}  "
                     f"val={percent(run['best_val_accuracy']):5.2f}%  "
                     f"test={percent(res['accuracy']):5.2f}%  loss={res['loss']:.4f}  "

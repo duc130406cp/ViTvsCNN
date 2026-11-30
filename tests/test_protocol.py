@@ -319,6 +319,42 @@ class ProtocolTests(unittest.TestCase):
             torch.testing.assert_close(tensor, expected, atol=1e-5, rtol=1e-5)
             self.assertIsNone(label)
 
+    def test_evaluate_all_uses_recorded_eval_hardware_not_current_host(self):
+        from scripts.run_test_eval import evaluate_all
+
+        runs = {}
+        cached = {}
+        for model in ("resnet18", "vit"):
+            for frac in (0.1, 0.5, 1.0):
+                for s in (0, 1, 2):
+                    rid = f"E0_{model}_{frac}_{s}"
+                    runs[("E0", model, frac, s)] = {
+                        "run_id": rid, "split_id": "s1", "best_val_accuracy": 0.7,
+                        "environment": {"hardware": "RTX 4060"},
+                    }
+                    cached[rid] = {"run_id": rid, "accuracy": 0.7, "loss": 0.5, "device": "cuda"}
+        for frac in (0.1, 1.0):
+            rid = f"E1_{frac}"
+            runs[("E1", "vit", frac, 0)] = {"run_id": rid, "split_id": "s1", "best_val_accuracy": 0.6, "environment": {"hardware": "RTX 4060"}}
+            cached[rid] = {"run_id": rid, "accuracy": 0.6, "loss": 0.6, "device": "cuda", "hardware": "Tesla T4"}
+        for model in ("resnet18", "vit"):
+            for frac in (0.1, 1.0):
+                rid = f"E2_{model}_{frac}"
+                runs[("E2", model, frac, 0)] = {"run_id": rid, "split_id": "s1", "best_val_accuracy": 0.65, "environment": {"hardware": "RTX 2060"}}
+                cached[rid] = {"run_id": rid, "accuracy": 0.65, "loss": 0.55, "device": "cuda"}
+        for s in (0, 1, 2):
+            rid = f"E3_{s}"
+            runs[("E3", "vit_deit", 0.1, s)] = {"run_id": rid, "split_id": "s1", "best_val_accuracy": 0.48, "environment": {"hardware": "RTX 4060"}}
+            cached[rid] = {"run_id": rid, "accuracy": 0.48, "loss": 1.4, "device": "cuda"}
+
+        with patch("scripts.run_test_eval.test_run", side_effect=lambda run_dir, *_: cached[run_dir.name]):
+            _, lines, _ = evaluate_all(runs, Path("runs"), Path("data"), torch.device("cpu"), 0)
+        e0_line = next(line for line in lines if "id=E0_vit_0.1_0" in line)
+        e1_line = next(line for line in lines if "id=E1_0.1" in line)
+        self.assertIn("eval_dev=cuda  eval_hw=unknown", e0_line)
+        self.assertNotIn("AMD64", e0_line)
+        self.assertIn("eval_dev=cuda  eval_hw=Tesla T4", e1_line)
+
 
 if __name__ == "__main__":
     unittest.main()
