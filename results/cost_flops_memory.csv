@@ -1,0 +1,4 @@
+model,experiment,parameters,input,flops_per_image,macs_per_image,gflops_per_image,gmacs_per_image,train_steps,batch_size,amp,peak_allocated_mib,peak_reserved_mib,device,torch
+vit,E0,2693578,1x3x32x32,365699328,182849664,0.365699328,0.182849664,20,128,True,494.9,594.0,Tesla T4,2.11.0+cu130
+resnet18,E0,2797610,1x3x32x32,278598656,139299328,0.278598656,0.139299328,20,128,True,206.2,224.0,Tesla T4,2.11.0+cu130
+vit_deit,E3,2695892,1x3x32x32,371615232,185807616,0.371615232,0.185807616,20,128,True,525.8,622.0,Tesla T4,2.11.0+cu130
