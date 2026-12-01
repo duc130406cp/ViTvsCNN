@@ -1,0 +1,98 @@
+\section{Ablation và phân tích inductive bias của ViT}
+\label{sec:ablation}
+
+Mục này phân tích hai ablation phía ViT (E1, E3) và cách attention của ViT thay đổi theo lượng dữ liệu. Số liệu validation dùng để phân tích; số liệu test được báo cáo song song và chỉ đánh giá một lần sau khi đã khóa checkpoint (Mục~\ref{sec:test}).
+
+\subsection{E1: Bỏ positional embedding}
+Bỏ positional embedding biến ViT thành mô hình bất biến với hoán vị patch: nếu xáo trộn vị trí các patch, đầu ra không đổi. Bảng~\ref{tab:e1} cho thấy accuracy giảm ở cả hai mức dữ liệu, và mức giảm ở 100\% lớn khoảng 1,9--2,6 lần mức giảm ở 10\% (validation $-$3,32 so với $-$6,38 đpt; test $-$3,13 so với $-$8,13 đpt).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+\textbf{Tập} & \textbf{Mức} & \textbf{E0} & \textbf{E1 (không PE)} & $\Delta$ \\
+\midrule
+Val  & 10\%  & 48,38 & 45,06 & $-$3,32 \\
+Val  & 100\% & 75,18 & 68,80 & $-$6,38 \\
+Test & 10\%  & 47,62 & 44,49 & $-$3,13 \\
+Test & 100\% & 75,46 & 67,33 & $-$8,13 \\
+\bottomrule
+\end{tabular}
+\caption{E1 so với E0 cùng seed 0 (Top-1 accuracy \%, $\Delta$ theo đpt).}
+\label{tab:e1}
+\end{table}
+
+Kết quả này cho thấy thông tin vị trí chỉ được khai thác nhiều khi có đủ dữ liệu. Ở 10\%, ViT có positional embedding vẫn chỉ đạt khoảng 48\%, và phần lớn độ chính xác này đạt được ngay cả khi không biết vị trí patch (45\%); nói cách khác, với 4.500 ảnh ViT gần như hoạt động như một bộ phân loại ``túi patch''. Ở 100\%, mô hình học được cách dùng cấu trúc không gian, nên mất positional embedding gây thiệt hại lớn hơn. Phân tích attention ở Mục~\ref{sec:mad} cung cấp bằng chứng trực tiếp cho cách giải thích này. Do E1 chỉ chạy một seed, các mức chênh trên cần được đọc cùng độ lệch chuẩn giữa các seed của E0 (0,09--0,86 đpt), vốn nhỏ hơn nhiều so với mức giảm quan sát được.
+
+\subsection{E3: Distillation từ CNN (DeiT)}
+Bảng~\ref{tab:e3} so sánh ViT có distillation với ViT baseline cùng seed ở 10\% dữ liệu. Trung bình qua 3 seed, distillation tăng 0,24 đpt trên validation và 0,47 đpt trên test. Chênh lệch theo từng seed trên test là +0,34, +1,17 và $-$0,09 đpt, nên dấu của hiệu ứng không nhất quán và độ lớn nằm trong biến động giữa các seed. Nhóm kết luận rằng dưới ngân sách 20 epoch, distillation \emph{không} thu hẹp đáng kể khoảng cách khoảng 18 đpt giữa ViT và ResNet-18 ở mức 10\%.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}
+\toprule
+& \textbf{Validation} & \textbf{Test} \\
+\midrule
+Teacher ResNet-18 (E0, 10\%) & 66,31$\pm$1,01 & 65,42$\pm$1,59 \\
+ViT (E0, 10\%)               & 48,29$\pm$0,09 & 47,33$\pm$0,74 \\
+DeiT (E3, 10\%)              & 48,53$\pm$0,51 & 47,81$\pm$0,15 \\
+\quad chỉ head \texttt{[CLS]}  & -- & 47,81 \\
+\quad chỉ head distillation  & -- & 47,80 \\
+\midrule
+DeiT $-$ ViT                 & +0,24 & +0,47 \\
+Trùng dự đoán với teacher    & 52,97 & -- \\
+\bottomrule
+\end{tabular}
+\caption{E3 so với E0 ở 10\% dữ liệu (accuracy \%, mean $\pm$ std qua 3 seed; hàng ``chỉ head'' là trung bình 3 seed; tỷ lệ trùng dự đoán đo ở epoch tốt nhất trên validation).}
+\label{tab:e3}
+\end{table}
+
+Có ba yếu tố giải thích kết quả này. Thứ nhất, \emph{student không bắt chước được teacher}: dự đoán của DeiT chỉ trùng với teacher trên 52,97\% ảnh validation, và head distillation đạt accuracy gần như bằng head \texttt{[CLS]} (47,80 so với 47,81\% trên test). Nếu head distillation học được hàm của teacher, accuracy của nó phải tiến về phía 65--66\%. Thứ hai, \emph{teacher yếu}: ResNet-18 ở 10\% chỉ đạt khoảng 66\%, nên khoảng một phần ba nhãn $y_t$ là sai và tín hiệu distillation bị nhiễu. Thứ ba, \emph{ngân sách tối ưu hóa ngắn}: ở 10\%, 20 epoch chỉ tương ứng 700 bước cập nhật, trong khi DeiT gốc dùng 300 epoch trên ImageNet \citep{touvron2021training}. Với số bước này, chính ViT baseline còn chưa khớp tốt nhãn thật (train accuracy cuối khoảng 50\%), nên một mục tiêu thứ hai khó học được. Kết quả âm này phù hợp với nhận định rằng lợi ích của distillation phụ thuộc vào chất lượng teacher và độ dài huấn luyện; nhóm không thử tăng epoch sau khi đã xem kết quả test để tránh điều chỉnh theo tập test.
+
+\subsection{Mean Attention Distance theo tầng}
+\label{sec:mad}
+Hình~\ref{fig:mad} và Bảng~\ref{tab:mad} so sánh khoảng cách attention của ba checkpoint ViT seed 0: E0 ở 100\%, E0 ở 10\% và E1 ở 100\%.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/attention_distance_val.pdf}
+\caption{Trái: Mean Attention Distance chuẩn hóa theo block (đường: trung bình 4 head; điểm: từng head). Phải: self-attention mass theo block (dải: min--max giữa 4 head). Đường đứt nét là mức của attention phân bố đều. Tính trên 500 ảnh validation cân bằng lớp, seed 0.}
+\label{fig:mad}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Block} & 1 & 2 & 3 & 4 & 5 & 6 \\
+\midrule
+E0 100\%          & 0,316 & 0,299 & 0,322 & 0,341 & 0,347 & 0,364 \\
+E0 10\%           & 0,349 & 0,353 & 0,356 & 0,369 & 0,367 & 0,370 \\
+E1 100\% (no PE)  & 0,346 & 0,331 & 0,353 & 0,356 & 0,358 & 0,363 \\
+\bottomrule
+\end{tabular}
+\caption{Mean Attention Distance trung bình 4 head theo block. Attention phân bố đều cho 0,366.}
+\label{tab:mad}
+\end{table}
+
+\textbf{Dữ liệu nhiều tạo ra attention cục bộ.} Với 100\% dữ liệu, các block đầu chú ý gần hơn hẳn mức đều (0,299--0,322 ở block 1--3; head cục bộ nhất đạt 0,274 ở block 2), rồi khoảng cách tăng dần về mức toàn cục ở block 6. Đây là dạng phân cấp cục bộ-sang-toàn cục giống CNN, phù hợp với quan sát của \citet{raghu2021vision} trên ViT huấn luyện với dữ liệu lớn. Self-attention mass ở block 1--2 (0,035--0,040) cũng cao gấp hơn hai lần mức đều, tức mô hình giữ lại nhiều thông tin của chính patch ở tầng thấp.
+
+\textbf{Dữ liệu ít cho attention gần như đồng đều.} Ở 10\%, khoảng cách ở mọi block nằm trong khoảng 0,349--0,370, sát mức đều 0,366, và head cục bộ nhất cũng chỉ đạt 0,339. Self-attention mass gần mức đều ở tất cả các block. Với 4.500 ảnh và 700 bước cập nhật, ViT chưa học được tính cục bộ mà ResNet-18 có sẵn từ kiến trúc. Điều này giải thích một phần mức sụt $\Delta_{100\to10}$ lớn hơn của ViT (27,05 so với 23,78 đpt trên validation): khi thiếu dữ liệu, ViT không tự tạo được inductive bias tương đương tích chập.
+
+\textbf{Positional embedding là điều kiện để học cục bộ.} Bỏ positional embedding ở 100\% đẩy khoảng cách ở block 1--3 lên 0,331--0,353, gần với ViT 10\%. Nếu không biết vị trí, attention không thể ưu tiên patch lân cận một cách có hệ thống; phần ``cục bộ'' còn lại ở block 2 chỉ có thể dựa vào nội dung patch tương tự nhau. Kết quả này khớp với E1: ở 100\%, mất positional embedding vừa làm mất attention cục bộ vừa làm accuracy giảm 6--8 đpt. Ở 10\%, ViT vốn chưa dùng thông tin vị trí để học cục bộ, nên bỏ positional embedding chỉ gây thiệt hại khoảng 3 đpt.
+
+\subsection{Đối chiếu Attention Rollout và Grad-CAM}
+Hình~\ref{fig:rollout} đặt Rollout của ViT cạnh Grad-CAM của ResNet-18 trên 8 mẫu thuộc bốn nhóm đúng/sai (100\%, seed 0; cùng mẫu với Hình~\ref{fig:gradcam}). Grad-CAM của ResNet-18 thường cho một vùng liền khối quanh đối tượng. Rollout của ViT rời rạc hơn: trọng số cao rải trên một số patch đơn lẻ, kể cả ở nền, ngay cả khi ViT dự đoán đúng với độ tin cậy gần 1 (\texttt{ship \#36911}, \texttt{automobile \#3399}). Ở nhóm \emph{chỉ ViT đúng}, rollout tập trung hơn trên thân đối tượng (\texttt{ship \#27866}). Ở nhóm \emph{cả hai sai}, cả hai mô hình đều chú ý vào vùng đối tượng nhưng nhầm lớp giữa các lớp động vật gần nhau (\texttt{horse \#43894} bị dự đoán là \texttt{dog}), cho thấy lỗi này đến từ độ phân giải $32\times32$ hạn chế hơn là từ việc nhìn sai vùng. Đây là quan sát định tính trên số mẫu nhỏ; rollout là xấp xỉ luồng attention và không phải bằng chứng nhân quả.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/rollout_vs_gradcam_val.pdf}
+\caption{Grad-CAM của ResNet-18 và Attention Rollout của ViT (100\%, seed 0) trên 8 mẫu thuộc bốn nhóm đúng/sai, kèm dự đoán và độ tin cậy của từng mô hình.}
+\label{fig:rollout}
+\end{figure*}

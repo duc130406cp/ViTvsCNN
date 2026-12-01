@@ -1,0 +1,42 @@
+\section{Phương pháp}
+\label{sec:method}
+
+\subsection{Hai kiến trúc so sánh}
+\textbf{ViT.} Ảnh $32\times32$ được chia thành $8\times8=64$ patch $4\times4$ bằng một tích chập kernel và stride 4, chiếu lên $d=192$ chiều. Token \texttt{[CLS]} học được ghép vào đầu chuỗi và mỗi vị trí được cộng positional embedding học được, tạo chuỗi 65 token. Backbone gồm 6 block Pre-LayerNorm, mỗi block có multi-head self-attention 4 head ($d_h=48$) và MLP $192\to768\to192$ với GELU, cùng hai kết nối residual \citep{vaswani2017attention,dosovitskiy2020image}. Sau LayerNorm cuối, một lớp tuyến tính đọc token \texttt{[CLS]} để dự đoán 10 lớp. Self-attention cho phép mọi patch tương tác với nhau ngay từ block đầu; thông tin vị trí chỉ đến từ positional embedding.
+
+\textbf{ResNet-18 cho CIFAR.} Stem là tích chập $3\times3$ stride 1 và không có MaxPool để giữ độ phân giải $32\times32$. Bốn stage có 32, 64, 128, 256 kênh, mỗi stage gồm hai residual block \citep{he2016deep}; ba stage sau giảm độ phân giải bằng stride 2, nên bản đồ đặc trưng cuối có kích thước $4\times4$. Global average pooling và một lớp tuyến tính tạo logits. Số kênh được thu hẹp để số tham số (2.797.610) xấp xỉ ViT (2.693.578). Tích chập mang sẵn hai inductive bias mà ViT không có: tính cục bộ và chia sẻ trọng số theo vị trí.
+
+\subsection{ViT với distillation token (DeiT)}
+Theo \citet{touvron2021training}, student giữ nguyên backbone ViT và thêm một \emph{distillation token} có positional embedding riêng, đặt sau \texttt{[CLS]}, cùng một head tuyến tính riêng (tổng 2.695.892 tham số). Teacher là ResNet-18 của E0 ở mức 10\% với \emph{cùng seed}, được nạp từ checkpoint tốt nhất, đặt ở chế độ eval và đóng băng. Với hard distillation, gọi $y_t=\arg\max_c f_{\text{teacher}}(x)_c$ là nhãn của teacher trên chính ảnh đã augment; hàm mất mát là
+\begin{equation}
+\mathcal{L} = \tfrac{1}{2}\,\mathrm{CE}(z_{\text{cls}}, y) + \tfrac{1}{2}\,\mathrm{CE}(z_{\text{dist}}, y_t).
+\end{equation}
+Khi đánh giá, dự đoán là trung bình xác suất softmax của hai head; checkpoint tốt nhất được chọn theo dự đoán này. Hai token \texttt{[CLS]} và distillation cùng positional embedding của chúng không chịu weight decay, đồng nhất với baseline.
+
+\subsection{Công cụ phân tích}
+\textbf{Attention Rollout.} Với ma trận attention $A^{(l)}$ của block $l$ lấy trung bình theo head, rollout nhân dồn $\tilde{A}^{(l)} = \mathrm{norm}(A^{(l)} + I)$ qua 6 block để xấp xỉ luồng thông tin từ các patch đến \texttt{[CLS]} \citep{abnar2020quantifying}. Hàng \texttt{[CLS]} của tích cuối được hiển thị trên lưới $8\times8$.
+
+\textbf{Mean Attention Distance.} Với mỗi head, khoảng cách attention của một patch truy vấn $i$ là $\sum_j a_{ij}\,\lVert p_i-p_j\rVert / \sum_j a_{ij}$, trong đó $j$ chạy qua 64 patch (bỏ \texttt{[CLS]}), $p_i$ là tọa độ patch trên lưới $8\times8$ và khoảng cách được chuẩn hóa theo đường chéo lưới \citep{dosovitskiy2020image,raghu2021vision}. Giá trị được lấy trung bình theo patch và theo 500 ảnh validation cân bằng lớp (50 ảnh/lớp). Attention phân bố đều trên 64 patch cho giá trị tham chiếu 0,366; giá trị thấp hơn nghĩa là head chú ý cục bộ hơn. Nhóm cũng đo \emph{self-attention mass}, tức trọng số patch dành cho chính nó, so với mức đều $1/64\approx0{,}016$.
+
+\textbf{Grad-CAM.} Với ResNet-18, Grad-CAM lấy gradient của logit lớp dự đoán theo bản đồ đặc trưng $4\times4$ của stage cuối \citep{selvaraju2017grad}. Rollout và Grad-CAM được tính trên cùng các mẫu thuộc bốn nhóm đúng/sai để đối chiếu.
+
+\subsection{Thiết kế thí nghiệm}
+Bảng~\ref{tab:design} liệt kê bốn thí nghiệm. E0 là trục chính, đo độ nhạy với lượng dữ liệu. E1--E3 là ablation, mỗi thí nghiệm chỉ đổi một yếu tố so với E0 và giữ nguyên split, recipe và ngân sách 20 epoch. Tổng cộng 27 lượt huấn luyện. Toàn bộ cấu hình, kiểm tra và đánh giá test được khóa trước trong giao thức \texttt{v1}.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llll}
+\toprule
+& \textbf{Thay đổi} & \textbf{Mức dữ liệu} & \textbf{Seed} \\
+\midrule
+E0 & Baseline, cả hai mô hình & 10/50/100\% & 0, 1, 2 \\
+E1 & ViT bỏ positional embedding & 10/100\% & 0 \\
+E2 & Mixup $\alpha=0{,}2$, cả hai mô hình & 10/100\% & 0 \\
+E3 & ViT + distillation (DeiT) & 10\% & 0, 1, 2 \\
+\bottomrule
+\end{tabular}
+\caption{Bốn thí nghiệm của giao thức \texttt{v1} (27 lượt huấn luyện).}
+\label{tab:design}
+\end{table}
