@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from matplotlib import pyplot as plt
+from matplotlib.ticker import FuncFormatter
 from torch.utils.data import DataLoader, Subset
 from torchvision.datasets import CIFAR10
 
@@ -55,34 +56,44 @@ def measure_attention_stats(model, dataset, indices, device, batch_size=64):
 def plot_attention_distance(stats, uniform_dist, out_path):
     specs = [
         ("E0_100", "ViT E0 100%", "#17588c", "o"),
-        ("E0_10", "ViT E0 10%", "#2b8cbe", "s"),
-        ("E1_100", "ViT E1 100% (no PE)", "#9b4522", "^"),
+        ("E0_10", "ViT E0 10%", "#00897b", "s"),
+        ("E1_100", "ViT E1 100% (no PE)", "#c0392b", "^"),
     ]
     blocks = np.arange(1, 7)
-    fig, axes = plt.subplots(1, 2, figsize=(9.4, 3.3), layout="constrained")
+    comma_fmt = FuncFormatter(lambda x, _: f"{x:.2f}".replace(".", ","))
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.65), layout="constrained")
 
     ax = axes[0]
     for key, label, color, marker in specs:
         mat = stats[key]["distance"]
         for h in range(mat.shape[1]):
-            ax.scatter(blocks + (h - 1.5) * 0.06, mat[:, h], color=color, marker=marker, s=22, alpha=0.55)
-        ax.plot(blocks, mat.mean(axis=1), color=color, linewidth=1.8, marker=marker, markersize=5, label=label)
-    ax.axhline(uniform_dist, color="#555555", linestyle="--", linewidth=1.2, label=f"Đồng đều ({uniform_dist:.3f})")
-    ax.set(title="Mean Attention Distance theo Block/Head", xlabel="Block", ylabel="Khoảng cách chuẩn hóa",
-           xticks=blocks, ylim=(0.15, 0.45))
+            ax.scatter(blocks + (h - 1.5) * 0.06, mat[:, h], color=color, marker=marker, s=18, alpha=0.55)
+        ax.plot(blocks, mat.mean(axis=1), color=color, linewidth=1.7, marker=marker, markersize=4.5, label=label)
+    uniform_str = f"{uniform_dist:.3f}".replace(".", ",")
+    ax.axhline(uniform_dist, color="#555555", linestyle="--", linewidth=1.1, label=f"Mức tham chiếu ({uniform_str})")
+    ax.set_title("Mean Attention Distance theo Block/Head", fontsize=9.2)
+    ax.set_xlabel("Block", fontsize=8.8)
+    ax.set_ylabel("Khoảng cách chuẩn hóa", fontsize=8.8)
+    ax.set(xticks=blocks, ylim=(0.15, 0.45))
+    ax.yaxis.set_major_formatter(comma_fmt)
+    ax.tick_params(labelsize=8.2)
     ax.grid(alpha=0.25, linestyle=":")
-    ax.legend(frameon=False, fontsize=7.5, loc="lower right")
+    ax.legend(frameon=False, fontsize=7.6, loc="lower right")
 
     ax = axes[1]
     for key, label, color, marker in specs:
         mat = stats[key]["self_mass"]
-        ax.plot(blocks, mat.mean(axis=1), color=color, linewidth=1.8, marker=marker, markersize=5, label=label)
+        ax.plot(blocks, mat.mean(axis=1), color=color, linewidth=1.7, marker=marker, markersize=4.5, label=label)
         ax.fill_between(blocks, mat.min(axis=1), mat.max(axis=1), color=color, alpha=0.14)
-    ax.axhline(1.0 / 64.0, color="#555555", linestyle="--", linewidth=1.2, label="Đồng đều (1/64)")
-    ax.set(title="Self-Attention Mass theo Block\n(min–max giữa 4 head)", xlabel="Block", ylabel="Trọng số tự chú ý",
-           xticks=blocks)
+    ax.axhline(1.0 / 64.0, color="#555555", linestyle="--", linewidth=1.1, label="Đồng đều (1/64)")
+    ax.set_title("Self-Attention Mass theo Block\n(min–max 4 head)", fontsize=9.0)
+    ax.set_xlabel("Block", fontsize=8.8)
+    ax.set_ylabel("Trọng số tự chú ý", fontsize=8.8)
+    ax.set(xticks=blocks)
+    ax.yaxis.set_major_formatter(comma_fmt)
+    ax.tick_params(labelsize=8.2)
     ax.grid(alpha=0.25, linestyle=":")
-    ax.legend(frameon=False, fontsize=7.5, loc="upper right")
+    ax.legend(frameon=False, fontsize=7.6, loc="upper right")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300)
@@ -96,7 +107,7 @@ def plot_attention_distance(stats, uniform_dist, out_path):
 def plot_rollout_vs_gradcam(vit_model, samples_path, dataset, raw_dataset, device, out_path):
     payload = json.loads(samples_path.read_text(encoding="utf-8"))
     selected = payload["selected_samples"]
-    fig, axes = plt.subplots(len(GROUPS), 6, figsize=(10.4, 7.1), layout="constrained")
+    fig, axes = plt.subplots(len(GROUPS), 6, figsize=(8.6, 5.75), layout="constrained")
     for row, group in enumerate(GROUPS):
         for col_idx, item in enumerate(selected[group][:2]):
             img, _ = raw_dataset[item["index"]]
@@ -106,17 +117,20 @@ def plot_rollout_vs_gradcam(vit_model, samples_path, dataset, raw_dataset, devic
             rollout = (rollout - rollout.min()) / max(float(rollout.max() - rollout.min()), 1e-12)
             gradcam = np.asarray(item["gradcam_4x4"], dtype=np.float32)
 
+            cnn_c = f"{item['cnn_conf']:.2f}".replace(".", ",")
+            vit_c = f"{item['vit_conf']:.2f}".replace(".", ",")
+
             c0 = col_idx * 3
             axes[row, c0].imshow(img)
-            axes[row, c0].set_title(f"{GROUP_TITLES[group]}\n{item['true_class']} (#{item['index']})", fontsize=9.4)
+            axes[row, c0].set_title(f"{GROUP_TITLES[group]}\n{item['true_class']} (#{item['index']})", fontsize=8.3)
 
             bg1 = axes[row, c0 + 1].imshow(img)
             axes[row, c0 + 1].imshow(gradcam, alpha=0.58, cmap="jet", extent=bg1.get_extent(), interpolation="bilinear")
-            axes[row, c0 + 1].set_title(f"Grad-CAM\nCNN: {item['cnn_class']} ({item['cnn_conf']:.2f})", fontsize=9.4)
+            axes[row, c0 + 1].set_title(f"Grad-CAM\nCNN: {item['cnn_class']} ({cnn_c})", fontsize=8.3)
 
             bg2 = axes[row, c0 + 2].imshow(img)
             axes[row, c0 + 2].imshow(rollout, alpha=0.62, cmap="magma", extent=bg2.get_extent(), interpolation="nearest")
-            axes[row, c0 + 2].set_title(f"Rollout\nViT: {item['vit_class']} ({item['vit_conf']:.2f})", fontsize=9.4)
+            axes[row, c0 + 2].set_title(f"Rollout\nViT: {item['vit_class']} ({vit_c})", fontsize=8.3)
 
             for k in range(3):
                 axes[row, c0 + k].set_axis_off()

@@ -1,0 +1,530 @@
+% !TeX program = xelatex
+\documentclass[10pt,aspectratio=169]{beamer}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T5,T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[vietnamese,english]{babel}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{TeX Gyre Heros}{
+    \setsansfont{TeX Gyre Heros}
+  }{
+    \setsansfont{Arial}
+  }
+  \usepackage[vietnamese,english]{babel}
+\fi
+
+% ===== THÔNG TIN BÁO CÁO =====
+\newcommand{\CourseName}{AIT3001 Học sâu --- Đồ án Nhóm 01 · Đề tài 03}
+\newcommand{\ProjectTitle}{So sánh Vision Transformer và CNN khi thay đổi lượng dữ liệu huấn luyện}
+\newcommand{\ProjectSubtitle}{Vai trò của inductive bias không gian trên CIFAR-10}
+\newcommand{\CourseClass}{Lớp AIT3001\#\_3 · Trường Đại học Công nghệ, ĐHQGHN}
+\newcommand{\TeamMembers}{Đồng Minh Đức (24022289), Nguyễn Việt Đức (24022295), Trần Quốc Anh (24022259)}
+\newcommand{\PresentationDate}{Tháng 12, 2026}
+\newcommand{\InstituteName}{Nhóm 01 · Đề tài 03 · Trường ĐH Công nghệ -- ĐHQGHN}
+
+% ===== GIAO DIỆN BEAMER (KHUNG UET-IAI 16:9) =====
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{graphicx,booktabs,tabularx,array,amsmath,amssymb}
+\graphicspath{{images/}{../report/figures/}}
+
+\definecolor{Navy}{HTML}{00346F}
+\definecolor{DeepNavy}{HTML}{002C6B}
+\definecolor{TitleNavy}{HTML}{253E6C}
+\definecolor{AccentRed}{HTML}{FF544F}
+\definecolor{AccentBlue}{HTML}{538CD5}
+\definecolor{PaleBlue}{HTML}{EEF4FA}
+\definecolor{Muted}{HTML}{586879}
+\definecolor{Teal}{HTML}{0097A7}
+
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=Navy}
+\setbeamercolor{frametitle}{fg=black,bg=white}
+\setbeamercolor{footline}{fg=white,bg=Navy}
+\setbeamercolor{block title}{fg=Navy,bg=PaleBlue}
+\setbeamercolor{block body}{fg=black,bg=PaleBlue}
+\setbeamerfont{normal text}{size=\fontsize{9.2}{11.5}\selectfont}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+\setbeamerfont{block body}{size=\scriptsize}
+\setbeamerfont{footline}{size=\fontsize{6.3}{7}\selectfont,series=\bfseries}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\raisebox{0.15ex}{\scriptsize\textbullet}}
+\setbeamertemplate{itemize subitem}{\scriptsize$\circ$}
+\setbeamercolor{itemize item}{fg=Navy}
+\setbeamercolor{itemize subitem}{fg=Navy}
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+
+\newcommand{\sectionindex}{01}
+\newif\ifcoverpage
+\coverpagefalse
+
+\newcommand{\headerlogos}{%
+  \includegraphics[height=7.2mm]{logo_uet.png}\hspace{1.5mm}%
+  \includegraphics[height=7.2mm]{logo_ai.png}}
+
+\setbeamertemplate{background}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \ifcoverpage
+      \node[anchor=north west,inner sep=0pt] at ([xshift=6mm,yshift=-4mm]current page.north west)
+        {\headerlogos\hspace{3mm}\textcolor{DeepNavy}{\bfseries\fontsize{8.5}{10}\selectfont VNU-UET \textbar\ Học sâu (AIT3001)}};
+    \else
+      \node[anchor=north east,inner sep=0pt] at ([xshift=-5mm,yshift=-3mm]current page.north east) {\headerlogos};
+    \fi
+  \end{tikzpicture}}
+
+\setbeamertemplate{frametitle}{%
+  \vskip1mm
+  \begin{tikzpicture}
+    \path[use as bounding box] (0,0) rectangle (\textwidth,11.5mm);
+    \node[anchor=west,inner sep=0pt,font=\bfseries\fontsize{10.5}{12.5}\selectfont,text=Navy] at (0,7mm) {\sectionindex};
+    \draw[AccentRed,line width=1.1pt] (7.5mm,6mm)--(7.5mm,10.5mm);
+    \draw[AccentBlue,line width=1.1pt] (7.5mm,0.8mm)--(7.5mm,6mm);
+    \node[anchor=west,inner sep=0pt,font=\bfseries\fontsize{11.5}{13.5}\selectfont,text=DeepNavy] at (9.5mm,7.5mm) {\insertframetitle};
+    \node[anchor=west,inner sep=0pt,text=Muted,font=\itshape\fontsize{8}{10}\selectfont] at (9.5mm,2.4mm) {\insertframesubtitle};
+  \end{tikzpicture}}
+
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.8mm,dp=1mm,leftskip=4mm,rightskip=4mm]{footline}
+    \usebeamerfont{footline}\InstituteName\hfill\insertframenumber\,/\,\inserttotalframenumber
+  \end{beamercolorbox}}
+
+\newcommand{\source}[1]{\par\vspace{0.6mm}{\fontsize{6.2}{7.5}\selectfont\color{Muted}Nguồn: #1.\par}}
+\newcommand{\fignote}[1]{\par\vspace{0.6mm}{\fontsize{6.2}{7.5}\selectfont\color{Muted}#1.\par}}
+\newcommand{\takeaway}[1]{\par\vspace{0.8mm}%
+  \begingroup\setlength{\fboxsep}{1.2mm}\colorbox{PaleBlue}{%
+    \parbox{\dimexpr\linewidth-2.4mm\relax}{\fontsize{7.8}{9.5}\selectfont\color{Navy}#1}}\endgroup\par}
+
+\hypersetup{colorlinks=true,urlcolor=Navy,linkcolor=Navy}
+
+\title[ViT vs CNN trên CIFAR-10]{\ProjectTitle}
+\subtitle{\ProjectSubtitle}
+\author{\TeamMembers}
+\institute{\CourseClass}
+\date{\PresentationDate}
+
+\begin{document}
+\selectlanguage{vietnamese}
+
+% ==============================================================================
+% SLIDE 1: TRANG BÌA
+% ==============================================================================
+\coverpagetrue
+\begin{frame}
+  \vspace{8mm}
+  {\color{AccentRed}\fontsize{9}{11}\selectfont\bfseries\CourseName}\par
+  \vspace{2.5mm}
+  {\raggedright\color{TitleNavy}\bfseries\fontsize{16.5}{20.5}\selectfont
+    So sánh Vision Transformer và CNN\\khi thay đổi lượng dữ liệu huấn luyện\par}
+  \vspace{1.5mm}
+  {\color{Muted}\fontsize{9.5}{12}\selectfont
+    Vai trò của inductive bias không gian trên bài toán phân loại CIFAR-10\par}
+  \vspace{2mm}
+  {\color{AccentRed}\rule{0.95\linewidth}{0.8pt}}\par
+  \vspace{3.5mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      {\scriptsize\color{Muted}Môn học:}\hspace{1mm}{\scriptsize\color{Navy}AIT3001 Học sâu}\par
+      \vspace{1.2mm}
+      {\scriptsize\color{Muted}Lớp học phần:}\hspace{1mm}{\scriptsize\color{Navy}AIT3001\#\_3}\par
+      \vspace{1.2mm}
+      {\scriptsize\color{Muted}Đơn vị:}\hspace{1mm}{\scriptsize\color{Navy}Trường ĐH Công nghệ, ĐHQGHN}\par
+      \vspace{1.2mm}
+      {\scriptsize\color{Muted}Mã nguồn:}\hspace{1mm}{\scriptsize\color{Navy}\url{https://github.com/duc130406cp/ViTvsCNN}}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\scriptsize\color{Muted}Thành viên Nhóm 01:}\par
+      \vspace{1.2mm}
+      {\scriptsize\color{DeepNavy}
+      \begin{tabular}{ll}
+      \textbf{Đồng Minh Đức} & 24022289 \\
+      \textbf{Nguyễn Việt Đức} & 24022295 \\
+      \textbf{Trần Quốc Anh} & 24022259
+      \end{tabular}}
+    \end{column}
+  \end{columns}
+\end{frame}
+\coverpagefalse
+
+% ==============================================================================
+% SLIDE 2: ĐỘNG LỰC & BÀI TOÁN
+% ==============================================================================
+\renewcommand{\sectionindex}{01}
+\begin{frame}{Động lực nghiên cứu và phát biểu bài toán}
+  \framesubtitle{Kiểm tra vai trò của inductive bias không gian khi dữ liệu huấn luyện thu hẹp}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Phát biểu bài toán}
+        \begin{itemize}\setlength{\itemsep}{1.5mm}
+          \item \textbf{Đầu vào:} ảnh RGB $32\times32$ trên CIFAR-10 (60.000 ảnh, 10 lớp cân bằng).
+          \item \textbf{Đầu ra:} phân phối xác suất trên 10 lớp ảnh.
+          \item \textbf{Thiết lập có kiểm soát:} huấn luyện \emph{từ đầu} ViT nhỏ ($2{,}69$M) và ResNet-18 CIFAR ($2{,}80$M) trên cùng split, recipe và ngân sách 20 epoch.
+        \end{itemize}
+      \end{block}
+      \vspace{1mm}
+      \begin{block}{Câu hỏi nghiên cứu chính}
+        {\scriptsize Khi giảm dữ liệu ($100\% \to 50\% \to 10\%$), \textbf{ViT có sụt giảm nhiều hơn CNN không}, và \textbf{cơ chế attention thay đổi ra sao}?}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Khác biệt inductive bias không gian:}
+      \begin{itemize}\setlength{\itemsep}{2mm}\scriptsize
+        \item \textbf{CNN (ResNet-18):} mã hóa sẵn kết nối cục bộ trên lưới ảnh và tính equivariant theo phép dịch qua tích chập $3\times3$.
+        \item \textbf{ViT:} vẫn chia sẻ trọng số ở \texttt{patch\_embed} ($4\times4$), chiếu $Q/K/V$ và MLP giữa các token, nhưng \emph{không} ràng buộc kết nối cục bộ giữa các patch --- mọi patch tương tác toàn cục từ block 1.
+      \end{itemize}
+      \vspace{1.5mm}
+      \takeaway{\textbf{Đóng góp:} 27 lượt chạy (E0--E3) qua 3 seed, phân tích Mean Attention Distance / Rollout / Grad-CAM, đo chi phí FLOPs/VRAM và demo suy luận offline.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 3: KIẾN TRÚC TỰ CÀI ĐẶT
+% ==============================================================================
+\renewcommand{\sectionindex}{02}
+\begin{frame}{Hai kiến trúc đối chứng do nhóm tự cài đặt}
+  \framesubtitle{Cân bằng số tham số ($\approx 2{,}7$--$2{,}8$M); tách bạch phần tự cài đặt và thư viện ngoài}
+  \centering
+  \includegraphics[width=0.84\textwidth]{architecture_overview.pdf}
+  \vspace{0.5mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      {\scriptsize\textbf{Tự cài đặt bằng tầng nguyên thủy PyTorch:} \texttt{ViT}, \texttt{Attention}, Pre-LN \texttt{Block}, \texttt{DistilledViT}, \texttt{ResNet18} (stem $3\times3$ không MaxPool), Mixup, Rollout, MAD, Grad-CAM (không dùng \texttt{timm}/\texttt{torchvision.models}).}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\scriptsize\textbf{Thư viện hệ sinh thái PyTorch dùng:} \texttt{CIFAR10}, \texttt{transforms}, \texttt{DataLoader}, \texttt{AdamW}, \texttt{cross\_entropy}, \texttt{torch.amp}, \texttt{SummaryWriter}, \texttt{FlopCounterMode}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 4: GIAO THỨC THỰC NGHIỆM CÓ KIỂM SOÁT
+% ==============================================================================
+\renewcommand{\sectionindex}{03}
+\begin{frame}{Giao thức thực nghiệm \texttt{v1} và kiểm soát rò rỉ}
+  \framesubtitle{Split lồng nhau cố định, khóa tập Test đánh giá đúng 1 lần cho cả 27 checkpoint}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \textbf{Thiết kế thí nghiệm (27 lượt huấn luyện)}
+      \vspace{1mm}
+      {\scriptsize\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{llll}
+        \toprule
+        \textbf{TN} & \textbf{Thay đổi so với E0} & \textbf{Mức DL} & \textbf{Seed} \\
+        \midrule
+        E0 & Baseline (ViT \& ResNet-18) & 10/50/100\% & 0, 1, 2 \\
+        E1 & ViT bỏ positional embedding & 10/100\% & 0 \\
+        E2 & Mixup ($\alpha=0{,}2$), cả 2 mô hình & 10/100\% & 0 \\
+        E3 & ViT + DeiT hard distillation & 10\% & 0, 1, 2 \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{1mm}
+      \begin{itemize}\setlength{\itemsep}{0.8mm}\scriptsize
+        \item \textbf{Dữ liệu (\texttt{splits.npz}):} 5.000 ảnh val (\texttt{split\_seed=42}); pool 45.000 ảnh trích $D_{10\%}\subset D_{50\%}\subset D_{100\%}$ (450 / 2.250 / 4.500 ảnh/lớp); 10.000 ảnh test khóa riêng.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Recipe chuẩn (khóa 20 epoch)}
+        \begin{itemize}\setlength{\itemsep}{1mm}
+          \item Batch size 128 (\texttt{drop\_last=True} $\Rightarrow$ 35 / 175 / 351 bước/epoch; tổng 700 vs 7.020 bước).
+          \item AdamW (lr $10^{-3}$, wd $0{,}05$; bỏ decay ở 1D và token), warmup 5\%, cosine decay, AMP FP16.
+          \item Augmentation: \texttt{RandomCrop(32, pad=4)} + flip ngang.
+        \end{itemize}
+      \end{block}
+      \vspace{1mm}
+      \takeaway{\textbf{Tái lập:} 18/18 unit test (khớp số học \texttt{nn.MultiheadAttention}, resume, chống leak); 158 tệp SHA256 trong 3 Release (\texttt{t1-t3-v1}, \texttt{t4-v1}, \texttt{t5-v1}).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 5: KẾT QUẢ CHÍNH E0 (DATA SCALING)
+% ==============================================================================
+\renewcommand{\sectionindex}{04}
+\begin{frame}{Kết quả trục chính E0: Data Scaling trên Test và Validation}
+  \framesubtitle{ResNet-18 vượt ViT ở mọi mức; kết luận về độ sụt phụ thuộc thước đo tuyệt đối vs tương đối}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{e0_test_scaling.pdf}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \textbf{Top-1 Test Accuracy (\%, mean $\pm$ std, 3 seed)}
+      \vspace{1mm}
+      {\scriptsize\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Mô hình} & \textbf{10\%} & \textbf{50\%} & \textbf{100\%} & $\Delta_{100\to10}$ \\
+        \midrule
+        ResNet-18 & 65,42$\pm$1,59 & 84,69$\pm$0,09 & 89,30$\pm$0,09 & 23,88 \\
+        ViT       & 47,33$\pm$0,74 & 63,71$\pm$0,85 & 75,28$\pm$0,86 & 27,95 \\
+        \midrule
+        CNN $-$ ViT & +18,09 & +20,99 & +14,02 & \textbf{$-$4,07} \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{1.5mm}
+      \begin{itemize}\setlength{\itemsep}{1.2mm}\scriptsize
+        \item \textbf{Xu hướng Val khớp Test:} chênh val--test $\le 0{,}96$ đpt (0,06--0,96 đpt); hiệu $\Delta_{100\to10}$ trên val là $23{,}78$ vs $27{,}05$ (hiệu $-3{,}27$ đpt).
+        \item \textbf{Lưu ý thước đo tương đối:} theo tỷ lệ lỗi, ResNet-18 tăng \textbf{3,23$\times$} ($10{,}70\% \to 34{,}58\%$) còn ViT tăng \textbf{2,13$\times$} ($24{,}72\% \to 52{,}67\%$).
+      \end{itemize}
+      \takeaway{Chênh 4,07 đpt với $n=3$ nằm sát ngưỡng ý nghĩa; đồng thời ViT ở 100\% chưa bão hòa sau 20 epoch.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 6: ĐƯỜNG CONG HỘI TỤ & E2 MIXUP
+% ==============================================================================
+\renewcommand{\sectionindex}{05}
+\begin{frame}{Đường cong hội tụ E0 và Ablation Mixup (E2)}
+  \framesubtitle{ViT ở 100\% vẫn tăng ở epoch 20; Mixup ($\alpha=0{,}2$) làm chậm tiến độ của ViT dưới ngân sách ngắn}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{e2_vs_e0_curves.pdf}
+      \fignote{So sánh validation accuracy E2 (Mixup $\alpha=0{,}2$) vs E0 trên seed 0}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Kết quả E2 (seed 0, Top-1 accuracy \%)}
+      \vspace{1mm}
+      {\scriptsize\setlength{\tabcolsep}{2.5pt}
+      \begin{tabular}{llcccc}
+        \toprule
+        \textbf{Mô hình} & \textbf{Mức} & \textbf{Val E2} & $\Delta_{\text{val}}$ & \textbf{Test E2} & $\Delta_{\text{test}}$ \\
+        \midrule
+        ResNet-18 & 10\%  & 66,96 & $-$0,50 & 66,82 & $-$0,40 \\
+        ResNet-18 & 100\% & 90,04 & +0,18   & 89,70 & +0,45 \\
+        ViT       & 10\%  & 46,46 & $-$1,92 & 46,50 & $-$1,12 \\
+        ViT       & 100\% & 72,80 & $-$2,38 & 71,81 & $-$3,65 \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{1.5mm}
+      \begin{itemize}\setlength{\itemsep}{1.2mm}\scriptsize
+        \item \textbf{ResNet-18:} thay đổi nhỏ ở seed 0 ($-0{,}40$ / $+0{,}45$ đpt trên test), chưa đủ kết luận với 1 seed.
+        \item \textbf{ViT:} vài epoch đầu ngang E0 nhưng từ nửa sau tụt ổn định (val loss 100\% tăng $0{,}7108 \to 0{,}7938$).
+      \end{itemize}
+      \takeaway{\textbf{Diễn giải thăm dò (1 seed):} khi ngân sách ngắn 20 epoch và ViT chưa hội tụ, regularization từ Mixup làm chậm tối ưu hóa.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 7: ABLATION E1 (BỎ PE) VÀ E3 (DEIT DISTILLATION)
+% ==============================================================================
+\renewcommand{\sectionindex}{06}
+\begin{frame}{Ablation phía ViT: Bỏ Positional Embedding (E1) và DeiT (E3)}
+  \framesubtitle{Tầm quan trọng của PE tăng ở 100\%; hard distillation chưa cải thiện rõ ở 10\% dữ liệu}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      \textbf{E1: Bỏ positional embedding (seed 0)}
+      \vspace{1mm}
+      {\scriptsize\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{llccc}
+        \toprule
+        \textbf{Tập} & \textbf{Mức} & \textbf{E0} & \textbf{E1 (no PE)} & $\Delta$ \\
+        \midrule
+        Val  & 10\%  & 48,38 & 45,06 & $-$3,32 \\
+        Val  & 100\% & 75,18 & 68,80 & $-$6,38 \\
+        Test & 10\%  & 47,62 & 44,49 & $-$3,13 \\
+        Test & 100\% & 75,46 & 67,33 & $-$8,13 \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{2mm}
+      \begin{itemize}\setlength{\itemsep}{1mm}\scriptsize
+        \item Bỏ PE biến ViT thành mô hình bất biến hoán vị giữa các patch.
+        \item Thiệt hại ở 100\% gấp $\approx$1,9--2,6$\times$ ở 10\%, cho thấy thông tin vị trí chủ yếu được khai thác khi đủ dữ liệu và bước.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \textbf{E3: Hard distillation từ ResNet-18 (10\%, 3 seed)}
+      \vspace{1mm}
+      {\scriptsize\setlength{\tabcolsep}{2.5pt}
+      \begin{tabular}{lcc}
+        \toprule
+        & \textbf{Validation} & \textbf{Test} \\
+        \midrule
+        Teacher ResNet-18 (E0, 10\%) & 66,31$\pm$1,01 & 65,42$\pm$1,59 \\
+        ViT (E0, 10\%)               & 48,29$\pm$0,09 & 47,33$\pm$0,74 \\
+        DeiT (E3, 10\%)              & 48,53$\pm$0,51 & 47,81$\pm$0,15 \\
+        \quad head \texttt{[CLS]} / \texttt{dist} & 48,51 / 48,41 & 47,81 / 47,80 \\
+        \midrule
+        DeiT $-$ ViT                 & +0,24 & +0,47 \\
+        Trùng teacher (DeiT / E0)    & 52,97 / 51,87 & -- \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{1.2mm}
+      \begin{itemize}\setlength{\itemsep}{0.8mm}\scriptsize
+        \item Hiệu 3 seed trên test: $+0{,}34, +1{,}17, -0{,}09$ đpt (CI 95\% $[-1{,}12; +2{,}06]$) $\Rightarrow$ chưa ổn định.
+        \item Teacher đánh giá lại trên train 10\% augment chỉ đúng \textbf{80,98\%} (nhiễu nhãn $y_t$ $\mathbf{19{,}02\%}$); 700 bước quá ngắn.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 8: PHÂN TÍCH CƠ CHẾ (MEAN ATTENTION DISTANCE)
+% ==============================================================================
+\renewcommand{\sectionindex}{07}
+\begin{frame}{Cơ chế nội tại: Mean Attention Distance theo tầng}
+  \framesubtitle{Đo trên 500 ảnh validation cân bằng (seed 0); khoảng cách chuẩn hóa theo đường chéo $8\sqrt{2}$}
+  \centering
+  \includegraphics[width=0.78\textwidth]{attention_distance_val.pdf}
+  \vspace{0.5mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      {\scriptsize\textbf{E0 100\% (7.020 bước):} MAD block 1--3 đạt $0{,}299$--$0{,}322$ (thấp nhất $0{,}274$), self-attention mass block 1--2 gấp $>2\times$ mức $1/64$ $\Rightarrow$ tự hình thành ưu tiên lân cận rồi mở rộng ra toàn cục.}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      {\scriptsize\textbf{E0 10\% và E1 100\% (no PE):} MAD dao động sát mức tham chiếu $0{,}366$ ($0{,}349$--$0{,}370$ và $0{,}331$--$0{,}363$). \emph{Thận trọng:} MAD gần $0{,}366$ chỉ phản ánh ưu tiên lân cận yếu, không suy ra phân bố phẳng đều hoàn toàn.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 9: PHÂN TÍCH LỖI & TRỰC QUAN HÓA
+% ==============================================================================
+\renewcommand{\sectionindex}{08}
+\begin{frame}{Phân tích lỗi theo lớp và đối chiếu Grad-CAM / Rollout}
+  \framesubtitle{5.000 ảnh validation (100\%, seed 0) và 8 mẫu chọn tất định từ 4 nhóm đúng/sai trên 500 ảnh}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{confusion_matrix_val.pdf}
+      \vspace{0.5mm}
+      {\scriptsize
+      \begin{itemize}\setlength{\itemsep}{0.8mm}
+        \item \textbf{Động vật lệch lớn:} \texttt{cat} khó nhất (ResNet 78,6\% vs ViT 55,4\%, lệch $+23{,}2$ đpt; nhầm \texttt{dog} 47 vs 104 mẫu).
+        \item \textbf{Phương tiện ít lệch hơn:} \texttt{ship} ($+7{,}8$), \texttt{automobile} ($+9{,}8$), \texttt{truck} ($+10{,}2$ đpt).
+      \end{itemize}}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=0.92\linewidth]{rollout_vs_gradcam_val.pdf}
+      \fignote{4 nhóm đúng/sai (500 ảnh): 100\% là 356/93/16/35; 10\% là 189/155/45/111}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 10: CHI PHÍ TÍNH TOÁN & THỰC THI
+% ==============================================================================
+\renewcommand{\sectionindex}{09}
+\begin{frame}{Chi phí tính toán: Tham số, FLOPs, Peak VRAM và Thời gian}
+  \framesubtitle{ViT nhiều FLOPs hơn 31\% nhưng chạy nhanh hơn 2,2--2,6$\times$ và tốn VRAM đỉnh gấp 2,4$\times$}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \textbf{Bảng tổng hợp chi phí đo trên phần cứng thực}
+      \vspace{1.5mm}
+      {\scriptsize\setlength{\tabcolsep}{2.5pt}
+      \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Mô hình} & \textbf{Tham số} & \textbf{GFLOPs} & \textbf{VRAM} & \textbf{s/epoch} \\
+        & & /ảnh & MiB & 10\% / 100\% \\
+        \midrule
+        ViT       & 2.693.578 & 0,366 & 495 & 2,12 / 15,68 \\
+        ResNet-18 & 2.797.610 & 0,279 & 206 & 4,57 / 40,97 \\
+        DeiT (E3) & 2.695.892 & 0,372 & 526 & 2,51 / -- \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{2mm}
+      \begin{itemize}\setlength{\itemsep}{1mm}\scriptsize
+        \item \textbf{FLOPs (\texttt{FlopCounterMode}):} ảnh $1\times3\times32\times32$, tính matmul/conv/attention ($2\times$MACs; DeiT chỉ tính student).
+        \item \textbf{Peak VRAM:} batch 128, AMP FP16 trên \textbf{Tesla T4} (DeiT gồm teacher forward).
+        \item \textbf{Thời gian:} RTX 2060 (+ ghi checkpoint); $2{,}51$\,s của DeiT là benchmark 1 epoch (\texttt{timing\_only}).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{block}{Vì sao nhiều FLOPs hơn lại nhanh hơn?}
+        \begin{itemize}\setlength{\itemsep}{1.5mm}
+          \item Phần lớn tính toán của ViT là phép nhân ma trận lớn trên chuỗi 65 token, khai thác GPU hiệu quả.
+          \item ResNet-18 xử lý feature map $32\times32$ và $16\times16$ ở hai stage đầu với chi phí truy cập bộ nhớ/nhiều kernel nhỏ lớn hơn.
+          \item \textbf{Đổi lại:} ma trận attention $65\times65$ (4 head $\times$ 6 block) làm ViT tốn VRAM gấp $2{,}4\times$.
+        \end{itemize}
+      \end{block}
+      \takeaway{Ưu thế accuracy của ResNet-18 \textbf{không} đến từ việc dùng nhiều phép tính hay nhiều tham số hơn.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 11: DEMO SUY LUẬN OFFLINE
+% ==============================================================================
+\renewcommand{\sectionindex}{10}
+\begin{frame}{Demo suy luận offline và công cụ kiểm chứng}
+  \framesubtitle{Chạy trực tiếp từ checkpoint \texttt{best.pt} trên CPU/GPU mà không cần internet hay tập test}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{demo_sample.png}
+      \fignote{Ảnh xuất từ \texttt{scripts/demo\_inference.py} (ảnh gốc, Grad-CAM ResNet-18, Rollout ViT)}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Lệnh chạy demo trực tiếp}
+        {\ttfamily\scriptsize python -m scripts.demo\_inference \\ --device cpu --index 0}
+      \end{block}
+      \vspace{1.5mm}
+      \begin{itemize}\setlength{\itemsep}{1.3mm}\scriptsize
+        \item Nạp checkpoint cặp E0 100\% seed 0 từ \texttt{runs/} (khôi phục qua 3 GitHub Release + kiểm chứng SHA256).
+        \item Hỗ trợ ảnh tùy chọn qua \texttt{--image} hoặc mẫu validation trong CIFAR-10.
+        \item In bảng Top-3 xác suất dự đoán của cả hai mô hình kèm nhãn thật và xuất ảnh trực quan 300 DPI.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 12: KẾT LUẬN, HẠN CHẾ & HƯỚNG PHÁT TRIỂN
+% ==============================================================================
+\renewcommand{\sectionindex}{11}
+\begin{frame}{Kết luận, hạn chế và hướng phát triển}
+  \framesubtitle{Tổng hợp bằng chứng thực nghiệm có kiểm soát và đề xuất mở rộng tiếp theo}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Kết luận chính}
+        \begin{itemize}\setlength{\itemsep}{1.2mm}
+          \item \textbf{Hiệu năng:} ResNet-18 vượt ViT ở mọi mức dữ liệu (89,30\% vs 75,28\% ở 100\% test); ViT giảm điểm phần trăm tuyệt đối nhiều hơn ($27{,}95$ vs $23{,}88$).
+          \item \textbf{Cơ chế:} trên seed 0, ViT cần đủ dữ liệu, số bước và PE để hình thành ưu tiên lân cận ở các block đầu.
+          \item \textbf{Bù đắp nhẹ:} Mixup (seed 0) và hard distillation từ teacher yếu chưa cải thiện rõ dưới 20 epoch.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Hạn chế trung thực}
+        \begin{itemize}\setlength{\itemsep}{1mm}
+          \item Ngân sách cố định 20 epoch làm số bước giảm $7.020 \to 700$; hàm RNG theo \texttt{seed + epoch - 1} tạo trùng một phần batch giữa các seed kế tiếp.
+          \item E1/E2 mới chạy 1 seed; dữ liệu chỉ gồm ảnh $32\times32$ với một recipe LR/WD duy nhất.
+        \end{itemize}
+      \end{block}
+      \vspace{1mm}
+      \begin{block}{Hướng phát triển}
+        \begin{itemize}\setlength{\itemsep}{0.9mm}
+          \item Đối chứng \textbf{cùng tổng số bước cập nhật} giữa 10\% và 100\% để tách hoàn toàn dữ liệu khỏi tối ưu hóa.
+          \item Huấn luyện dài hơn, thử \textbf{soft distillation} nhiệt độ $T$ và các tokenizer tích chập (\textbf{CCT}, \textbf{SPT}).
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 13: CẢM ƠN
+% ==============================================================================
+\begin{frame}
+  \centering
+  \vspace{12mm}
+  {\color{Navy}\bfseries\fontsize{24}{28}\selectfont
+  Cảm ơn thầy/cô và các bạn\\đã chú ý lắng nghe!\par}
+  \vspace{7mm}
+  {\color{TitleNavy}\fontsize{11.5}{14.5}\selectfont
+  So sánh Vision Transformer và CNN khi thay đổi lượng dữ liệu huấn luyện\par}
+  \vspace{3.5mm}
+  {\color{Muted}\small
+  AIT3001 Học sâu --- Nhóm 01 · Đề tài 03\\
+  Trường Đại học Công nghệ, ĐHQGHN\par}
+\end{frame}
+
+\end{document}

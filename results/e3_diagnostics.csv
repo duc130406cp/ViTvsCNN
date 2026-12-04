@@ -1,0 +1,4 @@
+seed,teacher_best_epoch,e0_vit_vs_teacher_val_agreement,teacher_best_eval_aug_train10_acc,teacher_best_eval_aug_train10_err,teacher_run_id,vit_e0_run_id
+0,18,51.42,81.0,19.0,resnet18_f010_s0_E0_v1_2db060740848,vit_f010_s0_E0_v1_5be4afcb8486
+1,20,52.26,81.29,18.71,resnet18_f010_s1_E0_v1_cb92eb13c41b,vit_f010_s1_E0_v1_71028b20bf56
+2,18,51.92,80.64,19.36,resnet18_f010_s2_E0_v1_faa74c7d2c72,vit_f010_s2_E0_v1_5a97bacc4033

@@ -179,22 +179,24 @@ def save_gradcam_figure(selected, raw_dataset, gradcam_maps, out_path):
 
 
 def save_confusion_figure(cm_cnn, cm_vit, classes, out_path, fraction=1.0, seed=0):
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.4), layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.25), layout="constrained")
     titles = (f"ResNet-18 ({fraction:.0%}, seed {seed})", f"ViT ({fraction:.0%}, seed {seed})")
     for ax, cm, title in zip(axes, (cm_cnn, cm_vit), titles):
         norm = cm / cm.sum(axis=1, keepdims=True) * 100.0
         im = ax.imshow(norm, cmap="Blues", vmin=0, vmax=100)
-        ax.set_title(title, fontsize=10)
-        ax.set_xticks(range(10), classes, rotation=45, ha="right", fontsize=8)
-        ax.set_yticks(range(10), classes, fontsize=8)
-        ax.set_xlabel("Dự đoán")
-        ax.set_ylabel("Nhãn thật")
+        ax.set_title(title, fontsize=9.0)
+        ax.set_xticks(range(10), classes, rotation=42, ha="right", fontsize=7.5)
+        ax.set_yticks(range(10), classes, fontsize=7.5)
+        ax.set_xlabel("Dự đoán", fontsize=8.5)
+        ax.set_ylabel("Nhãn thật", fontsize=8.5)
         for i in range(10):
             for j in range(10):
                 val = norm[i, j]
-                ax.text(j, i, f"{val:.0f}", ha="center", va="center", fontsize=6.5,
+                ax.text(j, i, f"{val:.0f}", ha="center", va="center", fontsize=7.4,
                         color="white" if val > 55 else "black")
-    fig.colorbar(im, ax=axes, fraction=0.025, pad=0.02, label="Tỉ lệ theo lớp (%)")
+    cbar = fig.colorbar(im, ax=axes, fraction=0.025, pad=0.02)
+    cbar.set_label("Tỉ lệ theo lớp (%)", fontsize=8.5)
+    cbar.ax.tick_params(labelsize=7.5)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300)
     fig.savefig(out_path.with_suffix(".png"), dpi=300)

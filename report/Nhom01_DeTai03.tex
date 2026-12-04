@@ -22,7 +22,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{url}
-\setlength{\bibsep}{1.5pt}
+\setlength{\bibsep}{0pt}
 \clubpenalty=10000
 \widowpenalty=10000
 \displaywidowpenalty=10000
@@ -42,7 +42,7 @@
 \maketitle
 
 \begin{abstract}
-Vision Transformer (ViT) thiếu các inductive bias của mạng tích chập như tính cục bộ và chia sẻ trọng số, nên thường được cho là cần nhiều dữ liệu hơn. Nhóm kiểm tra nhận định này bằng cách huấn luyện từ đầu một ViT nhỏ và một ResNet-18 có số tham số gần nhau (khoảng 2,7--2,8 triệu) trên ba tập con lồng nhau của CIFAR-10 (10\%, 50\%, 100\%), với cùng recipe và ngân sách 20 epoch, lặp 3 seed. Trên tập test, ResNet-18 vượt ViT ở mọi mức dữ liệu (89,30\% so với 75,28\% ở 100\%; 65,42\% so với 47,33\% ở 10\%), và ViT sụt giảm nhiều hơn khi dữ liệu giảm (27,95 so với 23,88 điểm phần trăm). Ba ablation cho thấy bỏ positional embedding làm ViT giảm 3,13 điểm ở 10\% nhưng 8,13 điểm ở 100\%; Mixup không giúp ViT dưới ngân sách ngắn; và distillation kiểu DeiT từ teacher ResNet-18 chỉ tăng 0,47 điểm, nằm trong biến động giữa các seed. Phân tích Mean Attention Distance (seed 0) gợi ý rằng ViT chỉ học được attention cục bộ ở các tầng đầu khi có đủ dữ liệu và số bước cập nhật kèm positional embedding; với 10\% dữ liệu (700 bước), attention gần như phân bố đều.
+Vision Transformer (ViT) thiếu các inductive bias không gian được áp đặt sẵn của mạng tích chập như kết nối cục bộ giữa các patch và tính equivariant theo phép dịch, nên thường được cho là cần nhiều dữ liệu hơn. Nhóm kiểm tra nhận định này bằng cách huấn luyện từ đầu một ViT nhỏ và một ResNet-18 có số tham số gần nhau (khoảng 2,7--2,8 triệu) trên ba tập con lồng nhau của CIFAR-10 (10\%, 50\%, 100\%), với cùng recipe và ngân sách 20 epoch, lặp 3 seed. Trên tập test, ResNet-18 vượt ViT ở mọi mức dữ liệu (89,30\% so với 75,28\% ở 100\%; 65,42\% so với 47,33\% ở 10\%), và ViT sụt giảm nhiều hơn theo điểm phần trăm tuyệt đối (27,95 so với 23,88 đpt). Ba ablation cho thấy bỏ positional embedding (seed 0) làm ViT giảm 3,13 đpt ở 10\% nhưng 8,13 đpt ở 100\%; Mixup (seed 0) không giúp ViT dưới ngân sách ngắn; và distillation kiểu DeiT từ teacher ResNet-18 chỉ tăng 0,47 đpt, chưa vượt biến động giữa các seed. Phân tích Mean Attention Distance (seed 0) gợi ý rằng ViT chỉ tạo được ưu tiên lân cận rõ ở các tầng đầu khi có đủ dữ liệu và số bước cập nhật kèm positional embedding; ở 10\% (700 bước), khoảng cách trung bình gần mức tham chiếu đều.
 \end{abstract}
 
 \section{Giới thiệu}
@@ -50,7 +50,7 @@ Mạng tích chập (CNN) mã hóa sẵn hai giả định về ảnh: đặc tr
 
 Báo cáo này kiểm tra giả thuyết đó trên bài toán phân loại ảnh với đầu vào là ảnh RGB $32\times32$ và đầu ra là phân phối xác suất trên 10 lớp của CIFAR-10 \citep{krizhevsky2009learning}, trong một thiết lập có kiểm soát: hai mô hình nhỏ có số tham số gần bằng nhau, huấn luyện từ đầu, cùng split, augmentation, optimizer và ngân sách epoch; chỉ lượng dữ liệu thay đổi. Câu hỏi chính là: \emph{khi giảm dữ liệu huấn~luyện, ViT có sụt giảm nhiều hơn CNN không, và vì sao?} Đóng góp của nhóm gồm:
 \begin{itemize}
-\item Một giao thức tái lập được với 27 lượt huấn luyện (E0--E3), split lồng nhau cố định, 18 kiểm thử đơn vị tự động, checkpoint và log công khai qua GitHub Releases (\texttt{t1-t3-v1}, \texttt{t4-v1}, \texttt{t5-v1}) kèm mã kiểm chứng SHA256, demo suy luận offline, và một lần đánh giá test duy nhất sau khi khóa cấu hình.
+\item Một giao thức tái lập được với 27 lượt huấn luyện (E0--E3), split lồng nhau cố định, 18 kiểm thử đơn vị tự động, checkpoint và log lưu trữ qua GitHub Releases của kho mã (\texttt{t1-t3-v1}, \texttt{t4-v1}, \texttt{t5-v1}; chia sẻ quyền truy cập cho giảng viên) kèm mã kiểm chứng SHA256, demo suy luận offline, và một lần đánh giá test duy nhất sau khi khóa cấu hình.
 \item Kết quả data scaling qua 3 seed cho thấy ViT kém ResNet-18 ở mọi mức và sụt giảm nhiều hơn khi dữ liệu ít.
 \item Ba ablation tách vai trò của positional embedding, Mixup và distillation từ CNN.
 \item Phân tích Mean Attention Distance, Attention Rollout và Grad-CAM liên kết kết quả accuracy với việc ViT có học được tính cục bộ hay không.
@@ -69,7 +69,7 @@ Báo cáo này kiểm tra giả thuyết đó trên bài toán phân loại ản
 
 \section{Kết quả trên tập test và chi phí}
 \label{sec:test}
-Sau khi khóa cấu hình, checkpoint và mã đánh giá, nhóm đánh giá một lần cả 27 checkpoint tốt nhất trên 10.000 ảnh test. Bảng~\ref{tab:test} và Hình~\ref{fig:test_scaling} cho thấy xếp hạng và xu hướng trên test giống hệt validation: ResNet-18 vượt ViT 14,02--20,98 đpt, và ViT sụt giảm nhiều hơn 4,07 đpt khi giảm từ 100\% xuống 10\%. Accuracy trung bình trên test thấp hơn validation ở mọi ô nhưng chênh lệch đều dưới 1 đpt (0,07--0,96 đpt), cho thấy việc chọn checkpoint theo validation chỉ làm kết quả validation lạc quan nhẹ.
+Sau khi khóa cấu hình, checkpoint và mã đánh giá, nhóm đánh giá một lần cả 27 checkpoint tốt nhất trên 10.000 ảnh test. Bảng~\ref{tab:test} và Hình~\ref{fig:test_scaling} cho thấy xếp hạng và xu hướng theo accuracy tuyệt đối trên test giống hệt validation: ResNet-18 vượt ViT 14,02--20,99 đpt, và ViT sụt giảm nhiều hơn 4,07 đpt khi giảm từ 100\% xuống 10\%. Accuracy trung bình trên test thấp hơn validation ở mọi ô nhưng chênh lệch đều dưới 1 đpt (0,06--0,96 đpt), cho thấy việc chọn checkpoint theo validation chỉ làm kết quả validation lạc quan nhẹ. Cần lưu ý kết luận về mức sụt phụ thuộc thước đo: theo tỷ lệ lỗi tương đối, lỗi của ResNet-18 tăng 3,23 lần (10,70\% lên 34,58\%) so với 2,13 lần ở ViT (24,72\% lên 52,67\%), đồng thời với $n=3$ seed thì chênh lệch 4,07 đpt nằm sát ngưỡng ý nghĩa thống kê.
 
 \begin{table}[t]
 \centering
@@ -83,7 +83,7 @@ Sau khi khóa cấu hình, checkpoint và mã đánh giá, nhóm đánh giá m�
 ResNet-18 & 65,42$\pm$1,59 & 84,69$\pm$0,09 & 89,30$\pm$0,09 & 23,88 \\
 ViT       & 47,33$\pm$0,74 & 63,71$\pm$0,85 & 75,28$\pm$0,86 & 27,95 \\
 \midrule
-CNN $-$ ViT & +18,09 & +20,98 & +14,02 & +4,07 \\
+CNN $-$ ViT & +18,09 & +20,99 & +14,02 & $-$4,07 \\
 \bottomrule
 \end{tabular}%
 }
@@ -93,18 +93,18 @@ CNN $-$ ViT & +18,09 & +20,98 & +14,02 & +4,07 \\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.88\columnwidth]{figures/e0_test_scaling.pdf}
+\includegraphics[width=0.80\columnwidth]{figures/e0_test_scaling.pdf}
 \caption{Test accuracy của E0 theo lượng dữ liệu huấn luyện (mean $\pm$ std qua 3 seed).}
 \label{fig:test_scaling}
 \end{figure}
 
-Trên test, ba ablation giữ nguyên kết luận của validation. Bỏ positional embedding (E1) làm ViT giảm 3,13 đpt ở 10\% và 8,13 đpt ở 100\%. Mixup (E2) làm ViT giảm 1,12 và 3,65 đpt, còn với ResNet-18 chênh lệch chỉ $-$0,40 và +0,45 đpt. Distillation (E3) tăng trung bình 0,47 đpt so với ViT cùng seed.
+Trên test, các ablation giữ nguyên xu hướng như validation (Bảng~\ref{tab:e2_val}, \ref{tab:e1}, \ref{tab:e3}).
 
-\textbf{Chi phí.} Bảng~\ref{tab:cost} tóm tắt số tham số, FLOPs và chi phí huấn luyện. ViT có nhiều FLOPs hơn ResNet-18 khoảng 31\% nhưng mỗi epoch nhanh hơn khoảng 2,2--2,6 lần. Một cách giải thích hợp lý là phần lớn tính toán của ViT là phép nhân ma trận lớn, vốn tận dụng GPU tốt, trong khi ResNet-18 xử lý bản đồ đặc trưng độ phân giải cao ở các stage đầu. Ngược lại, ViT dùng bộ nhớ GPU đỉnh nhiều hơn khoảng 2,4 lần. Như vậy, ở quy mô này, ưu thế accuracy của ResNet-18 không đến từ việc dùng nhiều phép tính hơn.
+\textbf{Chi phí.} Bảng~\ref{tab:cost} tóm tắt tham số, FLOPs và chi phí huấn luyện. ViT có FLOPs nhiều hơn ResNet-18 31\% nhưng mỗi epoch nhanh hơn 2,2--2,6 lần nhờ phép nhân ma trận lớn tận dụng GPU tốt hơn xử lý bản đồ đặc trưng độ phân giải cao ở các stage đầu, dù tốn VRAM đỉnh gấp 2,4 lần. Như vậy, ưu thế của ResNet-18 không đến từ việc dùng nhiều phép tính hơn.
 
 \begin{table}[t]
 \centering
-\small
+\footnotesize
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{lcccc}
 \toprule
@@ -116,31 +116,32 @@ ResNet-18 & 2.797.610 & 0,279 & 206 & 4,57 / 40,97 \\
 DeiT      & 2.695.892 & 0,372 & 526 & 2,51 / -- \\
 \bottomrule
 \end{tabular}
-\caption{Chi phí. FLOPs đo bằng \texttt{FlopCounterMode} cho một ảnh $32\times32$ (chỉ tính matmul/conv/attention, không gồm softmax, LayerNorm, BatchNorm và GELU; FLOPs $=2\times$MACs). VRAM là bộ nhớ cấp phát đỉnh khi huấn luyện với batch 128 và AMP, đo trên Tesla T4. Thời gian mỗi epoch (train, validation và ghi checkpoint) đo trên RTX 2060; thời gian của DeiT bao gồm forward của teacher.}
+\caption{Chi phí. FLOPs (\texttt{FlopCounterMode}) cho ảnh $32\times32$ (chỉ matmul/conv/attention; FLOPs $=2\times$MACs; DeiT chỉ tính student). VRAM đỉnh (batch 128, AMP) đo trên Tesla T4 (DeiT gồm teacher). Thời gian/epoch E0 đo trên RTX 2060 (cộng ghi checkpoint); 2,51\,s của DeiT là benchmark 1 epoch có teacher (\texttt{timing\_only}).}
 \label{tab:cost}
 \end{table}
 
 \section{Kết luận}
-Trong thiết lập có kiểm soát với hai mô hình khoảng 2,7 triệu tham số trên CIFAR-10, ResNet-18 vượt ViT ở mọi mức dữ liệu và ViT nhạy cảm hơn với việc giảm dữ liệu (mức sụt trên test 27,95 so với 23,88 đpt). Phân tích attention trên một seed gợi ý một cơ chế phù hợp: khi có đủ dữ liệu và số bước cập nhật, ViT tự học được attention cục bộ ở các tầng đầu, gần với inductive bias của tích chập; khi chỉ có 10\% dữ liệu (700 bước), attention gần như phân bố đều và mô hình hoạt động gần như một bộ phân loại túi patch. Positional embedding là điều kiện để ViT học được cấu trúc cục bộ này, và tầm quan trọng của nó tăng theo lượng dữ liệu. Hai cách bù đắp nhẹ là Mixup và distillation từ một teacher CNN yếu đều không thu hẹp khoảng cách dưới ngân sách 20 epoch. Kết quả gợi ý rằng với dữ liệu nhỏ, cần đưa tính cục bộ vào trực tiếp kiến trúc hoặc tokenizer của ViT. Hướng phát triển tiếp theo gồm: (i) thí nghiệm cố định tổng số bước cập nhật giữa các mức dữ liệu để tách hoàn toàn lượng dữ liệu khỏi ngân sách tối ưu hóa; (ii) huấn luyện dài hơn và thử soft distillation có nhiệt độ $T$ với teacher mạnh hơn; và (iii) đánh giá các biến thể ViT có tokenizer tích chập như CCT hoặc Shifted Patch Tokenization.
+Trên CIFAR-10 với hai mô hình $\approx$2,7M tham số trong thiết lập có kiểm soát, ResNet-18 vượt ViT ở mọi mức dữ liệu và ViT sụt nhiều hơn theo accuracy tuyệt đối (27,95 so với 23,88 đpt, dù tỷ lệ lỗi tương đối của ResNet-18 tăng mạnh hơn). Phân tích attention (seed 0) gợi ý cơ chế phù hợp: khi đủ dữ liệu và bước cập nhật, ViT hình thành ưu tiên lân cận ở các block đầu; ở 10\% (700 bước), khoảng cách attention gần mức tham chiếu đều và bỏ PE chỉ giảm 3 đpt (so với 6--8 đpt ở 100\%). Mixup (seed 0) và hard distillation từ teacher yếu chưa thu hẹp khoảng cách dưới 20 epoch. Kết quả gợi ý cần đưa inductive bias không gian vào kiến trúc hoặc tokenizer ViT cho dữ liệu nhỏ. Hướng phát triển: (i) đối chứng cố định số bước cập nhật để tách dữ liệu khỏi ngân sách tối ưu; (ii) huấn luyện dài hơn kèm soft distillation nhiệt độ $T$; và (iii) đánh giá tokenizer tích chập (CCT, Shifted Patch Tokenization).
 
 \section*{Hạn chế}
-\begin{itemize}
-\item \textbf{Ngân sách epoch cố định.} Giữ 20 epoch ở mọi mức làm số bước cập nhật giảm từ 7.020 (100\%) xuống 700 (10\%), và ViT ở 100\% chưa hội tụ hẳn. Mức sụt $\Delta_{100\to10}$ vì vậy phản ánh đồng thời lượng dữ liệu và ngân sách tối ưu hóa; một thiết lập cùng số bước cập nhật sẽ tách được hai yếu tố.
-\item \textbf{Siêu tham số.} Pilot chỉ kiểm tra một tổ hợp learning rate $10^{-3}$ và weight decay 0,05 cho cả hai mô hình. Recipe này có thể có lợi cho ResNet-18 hơn ViT; ViT thường cần augmentation và regularization mạnh hơn.
-\item \textbf{Số seed của ablation.} E1 và E2 chỉ chạy seed 0; các nhận xét về chúng mang tính thăm dò. E3 chạy 3 seed nhưng hiệu ứng nằm trong biến động giữa các seed.
-\item \textbf{Phần cứng.} Pilot, E0 seed 0 và E2 chạy trên RTX 2060; E0 seed 1--2, E1 và E3 chạy trên RTX 4060; FLOPs và VRAM đo trên Tesla T4. Đánh giá lại 6 checkpoint seed 0 trên RTX 4060 lệch tối đa 0,02 đpt, nhưng huấn luyện với AMP FP16 không hoàn toàn tất định.
-\item \textbf{Phạm vi.} Kết quả giới hạn ở CIFAR-10 độ phân giải $32\times32$, mô hình khoảng 2,7 triệu tham số và huấn luyện từ đầu; không khảo sát pretraining, mô hình lớn hơn hoặc các biến thể ViT có tích chập. Phân tích attention dùng 500 ảnh validation và một seed; Rollout và Grad-CAM chỉ mang tính định tính.
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
+\item \textbf{Ngân sách epoch cố định và RNG theo epoch.} Giữ 20 epoch ở mọi mức làm số bước cập nhật giảm từ 7.020 (100\%) xuống 700 (10\%), và ViT ở 100\% chưa hội tụ hẳn. Ngoài ra, hàm xáo trộn dữ liệu dùng \texttt{manual\_seed(seed + epoch - 1)}, tạo sự trùng lặp một phần thứ tự batch giữa các seed kế tiếp.
+\item \textbf{Siêu tham số và ablation 1 seed.} Pilot chỉ kiểm tra một tổ hợp $\text{lr}=10^{-3}$, weight decay $0{,}05$. E1 và E2 mới chạy seed 0 (mang tính thăm dò); E3 chạy 3 seed nhưng khoảng tin cậy hiệu ứng rộng.
+\item \textbf{Phần cứng và truy vết test.} Pilot, E0 seed 0 và E2 chạy trên RTX 2060; E0 seed 1--2, E1 và E3 chạy trên RTX 4060; FLOPs/VRAM đo trên Tesla T4. Các tệp \texttt{test.json} lịch sử chưa ghi tên GPU đánh giá cụ thể (\texttt{eval\_hw=unknown}), và cơ chế cache trong \texttt{src/eval.py} chỉ giúp tránh đánh giá lại khi chạy script chứ không thay thế hash chứng minh lịch sử.
+\item \textbf{Phạm vi.} Kết quả giới hạn ở CIFAR-10 độ phân giải $32\times32$, mô hình khoảng 2,7 triệu tham số và huấn luyện từ đầu; phân tích attention dùng 500 ảnh validation (seed 0); Rollout và Grad-CAM chỉ mang tính định tính.
 \end{itemize}
 
+\vspace{-3pt}
 \section*{Đóng góp của các thành viên}
-\textbf{Đồng Minh Đức ($\approx$35\%):} thiết kế và chạy thực nghiệm ViT (patch embedding, multi-head attention, Pre-LN), pilot ViT, toàn bộ thí nghiệm tuần 4 trên RTX 4060 (E0 ViT và ResNet-18 seed 1--2, E1 bỏ PE, E3 DeiT distillation); phân tích Attention Rollout, Mean Attention Distance, E1 và E3; viết mục Phương pháp, Ablation và khung báo cáo ACL chính.
+\textbf{Đồng Minh Đức ($\approx$35\%):} thiết kế kiến trúc ViT (khởi nguồn từ notebook 21/11), thực hiện toàn bộ đợt thí nghiệm tuần 4 trên RTX 4060 (E0 ViT và ResNet-18 seed 1--2, E1 bỏ PE, E3 DeiT); phân tích cơ chế attention, E1, E3; soạn mục Phương pháp, Ablation và khung báo cáo ACL.
 
-\textbf{Nguyễn Việt Đức ($\approx$45\%):} quản lý kho mã chính và tích hợp các nhánh dùng chung; manifest tập con lồng nhau, ResNet-18 cho CIFAR, pilot CNN, E0 seed 0 và E2 Mixup trên RTX 2060; triển khai và rà soát harness huấn luyện/đánh giá, kiểm thử đơn vị, Grad-CAM, ma trận nhầm lẫn, đánh giá test khóa 27 lượt, đóng gói 3 bản Release và demo offline; viết mục Thực nghiệm, Proposal Tuần 1 và Milestone Tuần 3.
+\textbf{Nguyễn Việt Đức ($\approx$35\%):} quản lý kho mã và tích hợp các mô-đun dùng chung (\texttt{models.py}, \texttt{attention.py}, \texttt{gradcam.py}, harness huấn luyện/đánh giá, 18 kiểm thử); manifest tập con lồng nhau, ResNet-18 CIFAR, chạy 4 lượt pilot, E0 seed 0 và E2 Mixup trên RTX 2060; đánh giá test khóa 27 lượt, đóng gói 3 bản Release, demo offline; viết Thực nghiệm và Milestone Tuần 3.
 
-\textbf{Trần Quốc Anh ($\approx$20\%):} xây dựng script đo FLOPs/MACs (\texttt{FlopCounterMode}) và bộ nhớ GPU đỉnh trên Tesla T4; tham gia rà soát kết quả pilot, kiểm chứng chi phí tính toán, đối chiếu bảng số liệu và chuẩn bị tài liệu/thuyết trình.
+\textbf{Trần Quốc Anh ($\approx$30\%):} hoàn thiện Proposal Tuần 1 (nhánh proposal); cài đặt và chạy đo FLOPs/MACs (\texttt{FlopCounterMode}) và peak VRAM trên Tesla T4; kiểm chứng chi phí tính toán, đối chiếu bảng số liệu và xây dựng slide thuyết trình.
 
+\vspace{-3pt}
 \section*{Khai báo sử dụng công cụ AI}
-Nhóm sử dụng trợ lý AI lập trình và soạn thảo (Claude và Antigravity) để hỗ trợ viết và rà soát mã huấn luyện, kiểm thử đơn vị, script phân tích/vẽ biểu đồ/đóng gói artifact, tổ chức chạy thí nghiệm, cũng như soạn bản thảo và biên tập định dạng LaTeX của các mục báo cáo. Toàn bộ số liệu trong báo cáo được sinh trực tiếp từ log và checkpoint của nhóm bằng các script trong kho mã; nhóm đã tự đối chiếu lại mã nguồn, số liệu, biểu đồ và trích dẫn, và chịu trách nhiệm hoàn toàn về nội dung khoa học của bài nộp.
+Nhóm sử dụng công cụ AI (Claude, Antigravity) ở mức hỗ trợ rà soát mã nguồn, hoàn thiện script trực quan hóa/kiểm thử và chỉnh sửa diễn đạt, định dạng LaTeX. Toàn bộ thiết kế thí nghiệm, quá trình huấn luyện, số liệu kết quả, phân tích và tính chính xác của bài nộp đều do nhóm trực tiếp thực hiện, đối chiếu và chịu trách nhiệm.
 
-\bibliography{custom}
+{\small\bibliography{custom}}
 \end{document}

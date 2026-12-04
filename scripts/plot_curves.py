@@ -14,9 +14,12 @@ LABELS = {"vit": "ViT", "resnet18": "ResNet-18"}
 
 def plot_e0_3seeds(runs, out_path, seeds=(0, 1, 2)):
     fractions = (0.1, 0.5, 1.0)
-    fig, axes = plt.subplots(1, 3, figsize=(9.6, 3.0), sharey=True, layout="constrained")
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.35), sharey=True, layout="constrained")
     for ax, fraction in zip(axes, fractions):
-        ax.set(title=f"{fraction:.0%} dữ liệu", xlabel="Epoch", ylim=(0, 100), xlim=(1, 20))
+        ax.set_title(f"{fraction:.0%} dữ liệu", fontsize=9.5)
+        ax.set_xlabel("Epoch", fontsize=9.0)
+        ax.set(ylim=(0, 100), xlim=(1, 20))
+        ax.tick_params(labelsize=8.5)
         ax.grid(alpha=0.25, linestyle=":")
         for model in ("vit", "resnet18"):
             color = COLORS[model]
@@ -31,11 +34,11 @@ def plot_e0_3seeds(runs, out_path, seeds=(0, 1, 2)):
             epochs = np.arange(1, val_arr.shape[1] + 1)
             val_mean, val_std = val_arr.mean(axis=0), val_arr.std(axis=0, ddof=1)
             train_mean = train_arr.mean(axis=0)
-            ax.plot(epochs, val_mean, color=color, linewidth=1.8, label=f"{label} val")
+            ax.plot(epochs, val_mean, color=color, linewidth=1.7, label=f"{label} val")
             ax.fill_between(epochs, val_mean - val_std, val_mean + val_std, color=color, alpha=0.18)
             ax.plot(epochs, train_mean, "--", color=color, linewidth=1.1, alpha=0.75, label=f"{label} train")
-    axes[0].set_ylabel("Accuracy (%)")
-    axes[-1].legend(frameon=False, loc="lower right", fontsize=7.5)
+    axes[0].set_ylabel("Accuracy (%)", fontsize=9.0)
+    axes[-1].legend(frameon=False, loc="lower right", fontsize=7.8)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300)
     fig.savefig(out_path.with_suffix(".png"), dpi=300)
@@ -46,12 +49,12 @@ def plot_e0_3seeds(runs, out_path, seeds=(0, 1, 2)):
 
 def plot_e2_vs_e0(runs, out_path, seed=0):
     fractions = (0.1, 1.0)
-    fig, axes = plt.subplots(1, 2, figsize=(6.2, 2.85), sharey=True, layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(4.4, 2.25), sharey=True, layout="constrained")
     for ax, fraction in zip(axes, fractions):
-        ax.set_title(f"{fraction:.0%} dữ liệu (seed {seed})", fontsize=11)
-        ax.set_xlabel("Epoch", fontsize=10.5)
+        ax.set_title(f"{fraction:.0%} dữ liệu (seed {seed})", fontsize=9.2)
+        ax.set_xlabel("Epoch", fontsize=8.8)
         ax.set(ylim=(0, 100), xlim=(1, 20))
-        ax.tick_params(labelsize=9.5)
+        ax.tick_params(labelsize=8.2)
         ax.grid(alpha=0.25, linestyle=":")
         for model in ("vit", "resnet18"):
             color = COLORS[model]
@@ -59,12 +62,12 @@ def plot_e2_vs_e0(runs, out_path, seed=0):
             h_e0 = runs[("E0", model, fraction, seed)]["history"]
             h_e2 = runs[("E2", model, fraction, seed)]["history"]
             epochs = [e["epoch"] for e in h_e0]
-            ax.plot(epochs, [100.0 * e["val_accuracy"] for e in h_e0], color=color, linewidth=1.7,
-                    label=f"{label} E0 (val)")
-            ax.plot(epochs, [100.0 * e["val_accuracy"] for e in h_e2], "--", color=color, linewidth=1.7,
-                    label=f"{label} E2 Mixup (val)")
-    axes[0].set_ylabel("Validation Accuracy (%)", fontsize=10.5)
-    axes[-1].legend(frameon=False, loc="lower right", fontsize=8.8)
+            ax.plot(epochs, [100.0 * e["val_accuracy"] for e in h_e0], color=color, linewidth=1.5,
+                    label=f"{label} E0")
+            ax.plot(epochs, [100.0 * e["val_accuracy"] for e in h_e2], "--", color=color, linewidth=1.5,
+                    label=f"{label} E2 Mixup")
+    axes[0].set_ylabel("Val Accuracy (%)", fontsize=8.8)
+    axes[-1].legend(frameon=False, loc="lower right", fontsize=7.2)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300)
     fig.savefig(out_path.with_suffix(".png"), dpi=300)

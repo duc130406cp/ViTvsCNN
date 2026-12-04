@@ -122,31 +122,36 @@ def write_test_tables(runs, test_results, out_dir):
 
 def plot_scaling(e0_cells, e3_vals, out_path):
     xs = [10, 50, 100]
-    fig, ax = plt.subplots(figsize=(5.6, 3.6), layout="constrained")
+    fig, ax = plt.subplots(figsize=(4.2, 2.85), layout="constrained")
     for model, label, color, marker in (
         ("resnet18", "ResNet-18 (E0)", "#9b4522", "s"),
         ("vit", "ViT (E0)", "#17588c", "o"),
     ):
         means = [statistics.mean(e0_cells[model, f]) for f in FRACTIONS]
         stds = [statistics.stdev(e0_cells[model, f]) for f in FRACTIONS]
-        ax.errorbar(xs, means, yerr=stds, color=color, marker=marker, linewidth=1.9, capsize=4, label=label)
+        ax.errorbar(xs, means, yerr=stds, color=color, marker=marker, linewidth=1.8, markersize=4.5, capsize=3.5, label=label)
         for x, m in zip(xs, means):
-            offset = (0, -14) if (model == "vit" and x == 10) else (0, 7)
+            offset = (0, -11) if (model == "vit" and x == 10) else (0, 6)
             va = "top" if (model == "vit" and x == 10) else "bottom"
-            ax.annotate(f"{m:.2f}%", (x, m), textcoords="offset points", xytext=offset,
-                        ha="center", va=va, fontsize=8, color=color)
+            lbl = f"{m:.2f}%".replace(".", ",")
+            ax.annotate(lbl, (x, m), textcoords="offset points", xytext=offset,
+                        ha="center", va=va, fontsize=8.3, color=color)
     e3_mean, e3_std = statistics.mean(e3_vals), statistics.stdev(e3_vals)
-    ax.errorbar([10], [e3_mean], yerr=[e3_std], color="#2a8a57", marker="D", markersize=6.5,
-                markeredgecolor="#1b5e3a", markeredgewidth=0.9, zorder=5,
-                capsize=4, linestyle="none", label=f"ViT + DeiT (E3, 10%): {e3_mean:.2f}±{e3_std:.2f}%")
-    ax.annotate(f"E3: {e3_mean:.2f}%", (10, e3_mean), textcoords="offset points", xytext=(0, 18),
-                ha="center", va="bottom", fontsize=8, color="#2a8a57",
+    e3_m_str = f"{e3_mean:.2f}".replace(".", ",")
+    e3_s_str = f"{e3_std:.2f}".replace(".", ",")
+    ax.errorbar([10], [e3_mean], yerr=[e3_std], color="#2a8a57", marker="D", markersize=5.8,
+                markeredgecolor="#1b5e3a", markeredgewidth=0.8, zorder=5,
+                capsize=3.5, linestyle="none", label=f"ViT + DeiT (E3, 10%): {e3_m_str}±{e3_s_str}%")
+    ax.annotate(f"E3: {e3_m_str}%", (10, e3_mean), textcoords="offset points", xytext=(0, 22),
+                ha="center", va="bottom", fontsize=8.3, color="#2a8a57",
                 arrowprops=dict(arrowstyle="->", color="#2a8a57", lw=0.9, shrinkA=0, shrinkB=5))
-    ax.set(title="Top-1 Test Accuracy theo lượng dữ liệu (mean ± std, 3 seed)",
-           xlabel="Tỷ lệ dữ liệu huấn luyện (%)", ylabel="Test Accuracy (%)",
-           xticks=xs, xlim=(4, 106), ylim=(38, 96))
+    ax.set_title("Top-1 Test Accuracy theo lượng dữ liệu (mean ± std, 3 seed)", fontsize=8.8)
+    ax.set_xlabel("Tỷ lệ dữ liệu huấn luyện (%)", fontsize=8.8)
+    ax.set_ylabel("Test Accuracy (%)", fontsize=8.8)
+    ax.set(xticks=xs, xlim=(0, 108), ylim=(38, 96))
+    ax.tick_params(labelsize=8.3)
     ax.grid(alpha=0.25, linestyle=":")
-    ax.legend(frameon=False, fontsize=8, loc="lower right")
+    ax.legend(frameon=False, fontsize=7.6, loc="lower right")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300)
     fig.savefig(out_path.with_suffix(".png"), dpi=300)
