@@ -46,9 +46,12 @@ def plot_e0_3seeds(runs, out_path, seeds=(0, 1, 2)):
 
 def plot_e2_vs_e0(runs, out_path, seed=0):
     fractions = (0.1, 1.0)
-    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.1), sharey=True, layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(6.2, 2.85), sharey=True, layout="constrained")
     for ax, fraction in zip(axes, fractions):
-        ax.set(title=f"{fraction:.0%} dữ liệu (seed {seed})", xlabel="Epoch", ylim=(0, 100), xlim=(1, 20))
+        ax.set_title(f"{fraction:.0%} dữ liệu (seed {seed})", fontsize=11)
+        ax.set_xlabel("Epoch", fontsize=10.5)
+        ax.set(ylim=(0, 100), xlim=(1, 20))
+        ax.tick_params(labelsize=9.5)
         ax.grid(alpha=0.25, linestyle=":")
         for model in ("vit", "resnet18"):
             color = COLORS[model]
@@ -60,8 +63,8 @@ def plot_e2_vs_e0(runs, out_path, seed=0):
                     label=f"{label} E0 (val)")
             ax.plot(epochs, [100.0 * e["val_accuracy"] for e in h_e2], "--", color=color, linewidth=1.7,
                     label=f"{label} E2 Mixup (val)")
-    axes[0].set_ylabel("Validation Accuracy (%)")
-    axes[-1].legend(frameon=False, loc="lower right", fontsize=7.5)
+    axes[0].set_ylabel("Validation Accuracy (%)", fontsize=10.5)
+    axes[-1].legend(frameon=False, loc="lower right", fontsize=8.8)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300)
     fig.savefig(out_path.with_suffix(".png"), dpi=300)

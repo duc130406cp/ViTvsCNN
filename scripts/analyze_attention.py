@@ -96,7 +96,7 @@ def plot_attention_distance(stats, uniform_dist, out_path):
 def plot_rollout_vs_gradcam(vit_model, samples_path, dataset, raw_dataset, device, out_path):
     payload = json.loads(samples_path.read_text(encoding="utf-8"))
     selected = payload["selected_samples"]
-    fig, axes = plt.subplots(len(GROUPS), 6, figsize=(11.4, 7.6), layout="constrained")
+    fig, axes = plt.subplots(len(GROUPS), 6, figsize=(10.4, 7.1), layout="constrained")
     for row, group in enumerate(GROUPS):
         for col_idx, item in enumerate(selected[group][:2]):
             img, _ = raw_dataset[item["index"]]
@@ -108,15 +108,15 @@ def plot_rollout_vs_gradcam(vit_model, samples_path, dataset, raw_dataset, devic
 
             c0 = col_idx * 3
             axes[row, c0].imshow(img)
-            axes[row, c0].set_title(f"{GROUP_TITLES[group]}\nTrue: {item['true_class']} (#{item['index']})", fontsize=7.5)
+            axes[row, c0].set_title(f"{GROUP_TITLES[group]}\n{item['true_class']} (#{item['index']})", fontsize=9.4)
 
             bg1 = axes[row, c0 + 1].imshow(img)
             axes[row, c0 + 1].imshow(gradcam, alpha=0.58, cmap="jet", extent=bg1.get_extent(), interpolation="bilinear")
-            axes[row, c0 + 1].set_title(f"Grad-CAM\nCNN: {item['cnn_class']} ({item['cnn_conf']:.2f})", fontsize=7.5)
+            axes[row, c0 + 1].set_title(f"Grad-CAM\nCNN: {item['cnn_class']} ({item['cnn_conf']:.2f})", fontsize=9.4)
 
             bg2 = axes[row, c0 + 2].imshow(img)
             axes[row, c0 + 2].imshow(rollout, alpha=0.62, cmap="magma", extent=bg2.get_extent(), interpolation="nearest")
-            axes[row, c0 + 2].set_title(f"Rollout\nViT: {item['vit_class']} ({item['vit_conf']:.2f})", fontsize=7.5)
+            axes[row, c0 + 2].set_title(f"Rollout\nViT: {item['vit_class']} ({item['vit_conf']:.2f})", fontsize=9.4)
 
             for k in range(3):
                 axes[row, c0 + k].set_axis_off()

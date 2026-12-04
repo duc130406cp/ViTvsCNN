@@ -2,12 +2,23 @@
 \label{sec:method}
 
 \subsection{Hai kiến trúc so sánh}
+Hình~\ref{fig:arch} minh họa hai kiến trúc so sánh cùng nhánh distillation của DeiT.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/architecture_overview.pdf}
+\caption{Kiến trúc hai mô hình đối chứng do nhóm tự cài đặt: (a) ViT nhỏ ($d=192$, 6 block, 2,69M tham số) cùng nhánh distillation token của DeiT ở E3 (2,70M tham số); (b) ResNet-18 điều chỉnh cho CIFAR (2,80M tham số).}
+\label{fig:arch}
+\end{figure*}
+
 \textbf{ViT.} Ảnh $32\times32$ được chia thành $8\times8=64$ patch $4\times4$ bằng một tích chập kernel và stride 4, chiếu lên $d=192$ chiều. Token \texttt{[CLS]} học được ghép vào đầu chuỗi và mỗi vị trí được cộng positional embedding học được, tạo chuỗi 65 token. Backbone gồm 6 block Pre-LayerNorm, mỗi block có multi-head self-attention 4 head ($d_h=48$) và MLP $192\to768\to192$ với GELU, cùng hai kết nối residual \citep{vaswani2017attention,dosovitskiy2020image}. Sau LayerNorm cuối, một lớp tuyến tính đọc token \texttt{[CLS]} để dự đoán 10 lớp. Self-attention cho phép mọi patch tương tác với nhau ngay từ block đầu; thông tin vị trí chỉ đến từ positional embedding.
 
 \textbf{ResNet-18 cho CIFAR.} Stem là tích chập $3\times3$ stride 1 và không có MaxPool để giữ độ phân giải $32\times32$. Bốn stage có 32, 64, 128, 256 kênh, mỗi stage gồm hai residual block \citep{he2016deep}; ba stage sau giảm độ phân giải bằng stride 2, nên bản đồ đặc trưng cuối có kích thước $4\times4$. Global average pooling và một lớp tuyến tính tạo logits. Số kênh được thu hẹp để số tham số (2.797.610) xấp xỉ ViT (2.693.578). Tích chập mang sẵn hai inductive bias mà ViT không có: tính cục bộ và chia sẻ trọng số theo vị trí.
 
-\subsection{ViT với distillation token (DeiT)}
-Theo \citet{touvron2021training}, student giữ nguyên backbone ViT và thêm một \emph{distillation token} có positional embedding riêng, đặt sau \texttt{[CLS]}, cùng một head tuyến tính riêng (tổng 2.695.892 tham số). Teacher là ResNet-18 của E0 ở mức 10\% với \emph{cùng seed}, được nạp từ checkpoint tốt nhất, đặt ở chế độ eval và đóng băng. Với hard distillation, gọi $y_t=\arg\max_c f_{\text{teacher}}(x)_c$ là nhãn của teacher trên chính ảnh đã augment; hàm mất mát là
+\textbf{Phần tự cài đặt và thư viện sử dụng.} Nhóm tự cài đặt toàn bộ kiến trúc \texttt{ViT} (patch embedding, \texttt{Attention}, Pre-LN \texttt{Block}, nhánh DeiT), \texttt{ResNet-18} cho CIFAR, vòng lặp huấn luyện/đánh giá, Mixup, Attention Rollout, Mean Attention Distance và Grad-CAM dựa trên các tầng nguyên thủy của PyTorch (\texttt{nn.Conv2d}, \texttt{nn.Linear}, \texttt{nn.LayerNorm}, \texttt{nn.GELU}), không dùng mã mô hình có sẵn từ \texttt{timm} hay \texttt{torchvision.models}. Thư viện ngoài chỉ dùng để nạp tập dữ liệu (\texttt{torchvision.datasets.CIFAR10}) và đo FLOPs bằng \texttt{FlopCounterMode} (\texttt{torch.utils.flop\_counter}) tích hợp sẵn trong PyTorch.
+
+\subsection{Hàm mất mát và distillation token (DeiT)}
+Ở E0 và E1, cả hai mô hình tối ưu hóa hàm cross-entropy chuẩn $\mathcal{L}_{\text{CE}} = \mathrm{CE}(z, y)$. Ở E2, với cặp ảnh trộn $\tilde{x} = \lambda x_a + (1-\lambda) x_b$ ($\lambda \sim \mathrm{Beta}(\alpha,\alpha)$, $\alpha=0{,}2$), hàm mất mát Mixup là $\mathcal{L}_{\text{mix}} = \lambda\,\mathrm{CE}(z, y_a) + (1-\lambda)\,\mathrm{CE}(z, y_b)$ \citep{zhang2018mixup}. Với E3, theo \citet{touvron2021training}, student giữ nguyên backbone ViT và thêm một \emph{distillation token} có positional embedding riêng, đặt sau \texttt{[CLS]}, cùng một head tuyến tính riêng (tổng 2.695.892 tham số). Teacher là ResNet-18 của E0 ở mức 10\% với \emph{cùng seed}, được nạp từ checkpoint tốt nhất, đặt ở chế độ eval và đóng băng. Với hard distillation, gọi $y_t=\arg\max_c f_{\text{teacher}}(x)_c$ là nhãn của teacher trên chính ảnh đã augment; hàm mất mát là
 \begin{equation}
 \mathcal{L} = \tfrac{1}{2}\,\mathrm{CE}(z_{\text{cls}}, y) + \tfrac{1}{2}\,\mathrm{CE}(z_{\text{dist}}, y_t).
 \end{equation}
