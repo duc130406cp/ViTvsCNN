@@ -177,7 +177,7 @@
         \item \textbf{ViT:} vẫn chia sẻ trọng số ở \texttt{patch\_embed} ($4\times4$), chiếu $Q/K/V$ và MLP giữa các token, nhưng \emph{không} ràng buộc kết nối cục bộ giữa các patch --- mọi patch tương tác toàn cục từ block 1.
       \end{itemize}
       \vspace{1.5mm}
-      \takeaway{\textbf{Đóng góp:} 27 lượt chạy (E0--E3) qua 3 seed, phân tích Mean Attention Distance / Rollout / Grad-CAM, đo chi phí FLOPs/VRAM và demo suy luận offline.}
+      \takeaway{\textbf{Đóng góp:} 27 lượt chạy (E0--E3) qua 3 seed, phân tích Mean Attention Distance / Rollout / Grad-CAM và đo chi phí FLOPs/VRAM.}
     \end{column}
   \end{columns}
 \end{frame}
@@ -385,34 +385,59 @@
 \end{frame}
 
 % ==============================================================================
-% SLIDE 9: PHÂN TÍCH LỖI & TRỰC QUAN HÓA
+% SLIDE 9: PHÂN TÍCH LỖI THEO LỚP
 % ==============================================================================
 \renewcommand{\sectionindex}{08}
-\begin{frame}{Phân tích lỗi theo lớp và đối chiếu Grad-CAM / Rollout}
-  \framesubtitle{5.000 ảnh validation (100\%, seed 0) và 8 mẫu chọn tất định từ 4 nhóm đúng/sai trên 500 ảnh}
+\begin{frame}{Phân tích lỗi theo lớp trên tập Validation}
+  \framesubtitle{5.000 ảnh validation (100\%, seed 0) và phân bố 4 nhóm đúng/sai trên 500 ảnh cân bằng}
+  \centering
+  \includegraphics[width=0.78\textwidth]{confusion_matrix_val.pdf}
+  \vspace{0.5mm}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.48\textwidth}
-      \centering
-      \includegraphics[width=\linewidth]{confusion_matrix_val.pdf}
-      \vspace{0.5mm}
+    \begin{column}{0.49\textwidth}
       {\scriptsize
       \begin{itemize}\setlength{\itemsep}{0.8mm}
-        \item \textbf{Động vật lệch lớn:} \texttt{cat} khó nhất (ResNet 78,6\% vs ViT 55,4\%, lệch $+23{,}2$ đpt; nhầm \texttt{dog} 47 vs 104 mẫu).
-        \item \textbf{Phương tiện ít lệch hơn:} \texttt{ship} ($+7{,}8$), \texttt{automobile} ($+9{,}8$), \texttt{truck} ($+10{,}2$ đpt).
+        \item \textbf{Nhóm động vật (chênh lệch lớn nhất):} \texttt{cat} khó nhất (ResNet 78,6\% vs ViT 55,4\%, lệch $+23{,}2$ đpt; nhầm \texttt{dog} 47 vs 104 mẫu); \texttt{deer} ($+18{,}2$), \texttt{bird} ($+18{,}0$), \texttt{dog} ($+16{,}8$ đpt). Ở 10\%, \texttt{cat} của ViT giảm còn 23,6\% (vs 45,4\%).
       \end{itemize}}
     \end{column}
-    \begin{column}{0.49\textwidth}
-      \centering
-      \includegraphics[width=0.92\linewidth]{rollout_vs_gradcam_val.pdf}
-      \fignote{4 nhóm đúng/sai (500 ảnh): 100\% là 356/93/16/35; 10\% là 189/155/45/111}
+    \begin{column}{0.48\textwidth}
+      {\scriptsize
+      \begin{itemize}\setlength{\itemsep}{0.8mm}
+        \item \textbf{Nhóm phương tiện (chênh lệch nhỏ nhất):} \texttt{ship} (95,8\% vs 88,0\%, $+7{,}8$ đpt), \texttt{automobile} ($+9{,}8$), \texttt{truck} ($+10{,}2$ đpt) nhờ hình khối lớn, nền đồng nhất.
+        \item \textbf{4 nhóm đúng/sai (500 ảnh):} 100\% là 356 / 93 / 16 / 35; 10\% là 189 / 155 / 45 / 111.
+      \end{itemize}}
     \end{column}
   \end{columns}
 \end{frame}
 
 % ==============================================================================
-% SLIDE 10: CHI PHÍ TÍNH TOÁN & THỰC THI
+% SLIDE 10: TRỰC QUAN HÓA GRAD-CAM & ATTENTION ROLLOUT
 % ==============================================================================
 \renewcommand{\sectionindex}{09}
+\begin{frame}{Trực quan hóa định tính: Grad-CAM và Attention Rollout}
+  \framesubtitle{8 mẫu chọn tất định từ 4 nhóm đúng/sai (100\%, seed 0) trên tập 500 ảnh validation}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{rollout_vs_gradcam_val.pdf}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      {\scriptsize
+      \begin{itemize}\setlength{\itemsep}{1.2mm}
+        \item \textbf{Grad-CAM (ResNet-18, $4\times4$):} thường gom thành một vùng liền khối quanh thân đối tượng ở mẫu đúng (\texttt{deer \#44473}, \texttt{automobile \#39437}).
+        \item \textbf{Attention Rollout (ViT):} rời rạc hơn, trọng số rải trên vài patch đơn lẻ (kể cả nền) ngay cả khi đúng độ tin cậy cao (\texttt{ship \#36911}, \texttt{automobile \#3399}).
+        \item \textbf{Nhóm cả hai sai:} đều nhìn vào vùng đối tượng nhưng nhầm lớp động vật gần nhau (\texttt{horse \#43894} $\to$ \texttt{dog}), gợi ý giới hạn ảnh $32\times32$.
+      \end{itemize}}
+      \vspace{1mm}
+      \takeaway{Quan sát định tính trên số mẫu nhỏ; Rollout là xấp xỉ luồng attention, không phải bằng chứng nhân quả.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 11: CHI PHÍ TÍNH TOÁN & THỰC THI
+% ==============================================================================
+\renewcommand{\sectionindex}{10}
 \begin{frame}{Chi phí tính toán: Tham số, FLOPs, Peak VRAM và Thời gian}
   \framesubtitle{ViT nhiều FLOPs hơn 31\% nhưng chạy nhanh hơn 2,2--2,6$\times$ và tốn VRAM đỉnh gấp 2,4$\times$}
   \begin{columns}[T,onlytextwidth]
@@ -446,32 +471,6 @@
         \end{itemize}
       \end{block}
       \takeaway{Ưu thế accuracy của ResNet-18 \textbf{không} đến từ việc dùng nhiều phép tính hay nhiều tham số hơn.}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ==============================================================================
-% SLIDE 11: DEMO SUY LUẬN OFFLINE
-% ==============================================================================
-\renewcommand{\sectionindex}{10}
-\begin{frame}{Demo suy luận offline và công cụ kiểm chứng}
-  \framesubtitle{Chạy trực tiếp từ checkpoint \texttt{best.pt} trên CPU/GPU mà không cần internet hay tập test}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.53\textwidth}
-      \centering
-      \includegraphics[width=\linewidth]{demo_sample.png}
-      \fignote{Ảnh xuất từ \texttt{scripts/demo\_inference.py} (ảnh gốc, Grad-CAM ResNet-18, Rollout ViT)}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \begin{block}{Lệnh chạy demo trực tiếp}
-        {\ttfamily\scriptsize python -m scripts.demo\_inference \\ --device cpu --index 0}
-      \end{block}
-      \vspace{1.5mm}
-      \begin{itemize}\setlength{\itemsep}{1.3mm}\scriptsize
-        \item Nạp checkpoint cặp E0 100\% seed 0 từ \texttt{runs/} (khôi phục qua 3 GitHub Release + kiểm chứng SHA256).
-        \item Hỗ trợ ảnh tùy chọn qua \texttt{--image} hoặc mẫu validation trong CIFAR-10.
-        \item In bảng Top-3 xác suất dự đoán của cả hai mô hình kèm nhãn thật và xuất ảnh trực quan 300 DPI.
-      \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
